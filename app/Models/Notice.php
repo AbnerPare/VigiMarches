@@ -18,6 +18,7 @@ class Notice extends Model
         'published_on',
         'deadline_on',
         'requirements',
+        'details',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class Notice extends Model
             'published_on' => 'date',
             'deadline_on' => 'date',
             'requirements' => 'array',
+            'details' => 'array',
         ];
     }
 

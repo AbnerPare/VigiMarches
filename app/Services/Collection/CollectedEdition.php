@@ -10,5 +10,7 @@ class CollectedEdition
         public string $documentUrl,
         public ?int $number = null,
         public ?string $publishedOn = null,
+        public ?string $textStatus = null,
+        public ?string $textNote = null,
     ) {}
 }

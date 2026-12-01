@@ -14,3 +14,18 @@ foreach (config('vigimarches.collection.times', []) as $time) {
         ->timezone(config('vigimarches.timezone'))
         ->withoutOverlapping();
 }
+
+Schedule::command('vigimarches:revue')
+    ->dailyAt(config('vigimarches.revue.starts_at'))
+    ->timezone(config('vigimarches.timezone'))
+    ->withoutOverlapping();
+
+Schedule::command('vigimarches:alertes')
+    ->dailyAt('04:00')
+    ->timezone(config('vigimarches.timezone'))
+    ->withoutOverlapping();
+
+Schedule::command('vigimarches:coffre')
+    ->dailyAt('04:15')
+    ->timezone(config('vigimarches.timezone'))
+    ->withoutOverlapping();

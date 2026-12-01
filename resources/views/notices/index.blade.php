@@ -89,6 +89,11 @@
             <li>
                 <a href="{{ $edition->document_url }}">{{ $edition->title }}</a>
                 <span class="text-zinc-500">— {{ $edition->source->name }}</span>
+                @if ($edition->text_status === 'lu')
+                    <div class="text-zinc-600">Texte lu{{ $edition->text_note ? ' — '.$edition->text_note : '' }}</div>
+                @elseif ($edition->text_status === 'illisible')
+                    <div class="text-zinc-600">{{ $edition->text_note ?: 'PDF non lu' }}</div>
+                @endif
             </li>
         @empty
             <li class="text-zinc-600">Aucune édition recueillie.</li>
@@ -114,6 +119,25 @@
                             <a href="{{ $notice->sightings->first()?->url ?? '#' }}">{{ $notice->object }}</a>
                             @if ($notice->published_on)
                                 <div class="text-zinc-500">{{ $notice->published_on->format('d/m/Y') }}</div>
+                            @endif
+                            @if ($notice->details === null)
+                                <div class="mt-1 text-zinc-500">Champs pas encore lus</div>
+                            @else
+                                <div class="mt-1 text-zinc-600">Date limite : {{ $notice->deadline_on?->format('d/m/Y') ?? 'non écrit' }}</div>
+                                @foreach ([
+                                    'deadline_time' => 'Heure limite',
+                                    'estimated_amount' => 'Montant prévisionnel',
+                                    'dossier_price' => 'Prix du dossier',
+                                    'guarantee' => 'Caution',
+                                    'withdrawal_place' => 'Lieu de retrait',
+                                    'submission_place' => 'Lieu de dépôt',
+                                    'conditions' => 'Conditions',
+                                    'source_page' => 'Page',
+                                ] as $key => $label)
+                                    @php $value = $notice->details[$key] ?? null; @endphp
+                                    <div class="text-zinc-600">{{ $label }} : {{ is_string($value) && $value !== '' ? $value : 'non écrit' }}</div>
+                                @endforeach
+                                <div class="text-zinc-600">Lots : {{ isset($notice->details['lots']) ? implode(' ; ', $notice->details['lots']) : 'non écrit' }}</div>
                             @endif
                         </td>
                         <td class="px-4 py-3">

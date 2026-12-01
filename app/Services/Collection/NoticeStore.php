@@ -18,15 +18,22 @@ class NoticeStore
         $retrievedAt = Carbon::now();
 
         foreach ($result->editions as $edition) {
+            $values = [
+                'number' => $edition->number,
+                'title' => $edition->title,
+                'published_on' => $edition->publishedOn,
+                'retrieved_at' => $retrievedAt,
+                'document_url' => $edition->documentUrl,
+            ];
+
+            if ($edition->textStatus !== null) {
+                $values['text_status'] = $edition->textStatus;
+                $values['text_note'] = $edition->textNote;
+            }
+
             Edition::query()->updateOrCreate(
                 ['source_id' => $source->id, 'external_key' => $edition->key],
-                [
-                    'number' => $edition->number,
-                    'title' => $edition->title,
-                    'published_on' => $edition->publishedOn,
-                    'retrieved_at' => $retrievedAt,
-                    'document_url' => $edition->documentUrl,
-                ],
+                $values,
             );
         }
 
@@ -84,6 +91,10 @@ class NoticeStore
             $attributes['requirements'] = $incoming->requirements;
         }
 
+        if ($incoming->detailsRead) {
+            $attributes['details'] = $incoming->details;
+        }
+
         return $attributes;
     }
 
@@ -106,6 +117,10 @@ class NoticeStore
 
         if ($incoming->requirementsRead && ($source->official || $notice->requirements === null)) {
             $notice->requirements = $incoming->requirements;
+        }
+
+        if ($incoming->detailsRead && ($source->official || $notice->details === null)) {
+            $notice->details = $incoming->details;
         }
 
         $previous = (string) $notice->object;

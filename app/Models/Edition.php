@@ -15,6 +15,8 @@ class Edition extends Model
         'published_on',
         'retrieved_at',
         'document_url',
+        'text_status',
+        'text_note',
     ];
 
     protected function casts(): array

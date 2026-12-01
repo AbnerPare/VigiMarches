@@ -11,6 +11,7 @@ class FasoMarchesCollector
     public function __construct(
         private FasoMarchesParser $parser,
         private RequiredDocumentsParser $documents,
+        private NoticeDetailsParser $details,
     ) {}
 
     public function collect(Source $source): CollectionResult
@@ -48,6 +49,15 @@ class FasoMarchesCollector
 
         $notice->requirementsRead = true;
         $notice->requirements = $this->documents->read($text);
+        $read = $this->details->read($text);
+        $notice->detailsRead = true;
+
+        if ($notice->deadlineOn === null && isset($read['deadline_on']) && is_string($read['deadline_on'])) {
+            $notice->deadlineOn = $read['deadline_on'];
+        }
+
+        unset($read['deadline_on']);
+        $notice->details = $read;
     }
 
     private function http()

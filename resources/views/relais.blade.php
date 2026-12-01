@@ -20,6 +20,7 @@
         <button class="rounded bg-zinc-900 px-4 py-2 text-sm text-white" type="submit">Enregistrer</button>
         <p id="relais-status" class="text-sm text-zinc-600"></p>
     </form>
+    <a href="{{ url('/relais/suivi') }}" class="mt-6 inline-block text-sm font-medium text-[#143028] underline">Ouvrir la validation des relais</a>
 
     <script src="{{ asset('relais.js') }}"></script>
 </x-layouts.app>

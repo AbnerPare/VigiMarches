@@ -45,6 +45,34 @@
             </p>
             <a href="{{ url('/relais') }}" class="mt-4 inline-block text-sm font-medium text-[#143028] underline decoration-[#143028]/30 underline-offset-4">Transmettre un avis</a>
         </article>
+        <article class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold">Qualification</h2>
+            <p class="mt-2 text-sm leading-6 text-zinc-600">
+                {{ $proposedCount }} avis ont un mot du profil écrit dans le texte, ou ont été retenus. La note est une proposition : un responsable la valide.
+            </p>
+            <a href="{{ url('/qualification') }}" class="mt-4 inline-block text-sm font-medium text-[#143028] underline decoration-[#143028]/30 underline-offset-4">Ouvrir la qualification</a>
+        </article>
+        <article class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold">Intelligence</h2>
+            <p class="mt-2 text-sm leading-6 text-zinc-600">
+                Gemini Flash relit les avis publics à 0 $. Claude Haiku garde les rédactions courtes. Le plafond simulé est de 40 $ par mois, soit 480 $ par an.
+            </p>
+            <a href="{{ url('/intelligence') }}" class="mt-4 inline-block text-sm font-medium text-[#143028] underline decoration-[#143028]/30 underline-offset-4">Voir le plafond</a>
+        </article>
+        <article class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold">Revue du jour</h2>
+            <p class="mt-2 text-sm leading-6 text-zinc-600">
+                @if ($reviewStatus === 'validee')
+                    La revue d’aujourd’hui est validée.
+                @elseif ($reviewStatus === 'proposee')
+                    La revue d’aujourd’hui est proposée, en attente de validation.
+                @else
+                    La revue d’aujourd’hui n’est pas encore préparée.
+                @endif
+                {{ $reminderCount }} rappel(s) enregistré(s) pour cette date.
+            </p>
+            <a href="{{ url('/revue') }}" class="mt-4 inline-block text-sm font-medium text-[#143028] underline decoration-[#143028]/30 underline-offset-4">Ouvrir la revue</a>
+        </article>
     </section>
 
     <section class="mt-8">

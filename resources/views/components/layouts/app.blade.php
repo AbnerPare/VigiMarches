@@ -3,7 +3,22 @@
     $navigation = [
         ['label' => 'Accueil', 'href' => url('/'), 'active' => request()->is('/')],
         ['label' => 'Avis', 'href' => url('/avis'), 'active' => request()->is('avis*')],
-        ['label' => 'Relais', 'href' => url('/relais'), 'active' => request()->is('relais')],
+        ['label' => 'Qualification', 'href' => url('/qualification'), 'active' => request()->is('qualification')],
+        ['label' => 'Revue', 'href' => url('/revue'), 'active' => request()->is('revue*')],
+        ['label' => 'Intelligence', 'href' => url('/intelligence'), 'active' => request()->is('intelligence')],
+        ['label' => 'Décision', 'href' => url('/decision'), 'active' => request()->is('decision')],
+        ['label' => 'Coffre', 'href' => url('/coffre'), 'active' => request()->is('coffre')],
+        ['label' => 'Réponses', 'href' => url('/reponses'), 'active' => request()->is('reponses')],
+        ['label' => 'Travail', 'href' => url('/travail'), 'active' => request()->is('travail')],
+        ['label' => 'Textes', 'href' => url('/reglementation'), 'active' => request()->is('reglementation')],
+        ['label' => 'Résultats', 'href' => url('/resultats'), 'active' => request()->is('resultats')],
+        ['label' => 'Exécution', 'href' => url('/execution'), 'active' => request()->is('execution')],
+        ['label' => 'Pilotage', 'href' => url('/pilotage'), 'active' => request()->is('pilotage')],
+        ['label' => 'Abonnés', 'href' => url('/abonnes'), 'active' => request()->is('abonnes')],
+        ['label' => 'Concurrents', 'href' => url('/concurrents'), 'active' => request()->is('concurrents')],
+        ['label' => 'Acheteurs', 'href' => url('/acheteurs'), 'active' => request()->is('acheteurs')],
+        ['label' => 'Conformité', 'href' => url('/conformite'), 'active' => request()->is('conformite')],
+        ['label' => 'Relais', 'href' => url('/relais'), 'active' => request()->is('relais*')],
         ['label' => 'Files', 'href' => url('/horizon'), 'active' => false],
     ];
 @endphp
@@ -30,7 +45,7 @@
                     <img src="{{ asset('icons/icon.svg') }}" alt="" class="h-9 w-9 rounded-lg">
                     <span class="hidden text-base font-semibold tracking-tight sm:block">VigiMarchés</span>
                 </a>
-                <nav class="flex flex-1 flex-col gap-1 px-2 sm:px-3" aria-label="Menu principal">
+                <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 sm:px-3" aria-label="Menu principal">
                     @foreach ($navigation as $item)
                         <a
                             href="{{ $item['href'] }}"
@@ -48,6 +63,12 @@
                                         @break
                                     @case('Avis')
                                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h6.1a1.5 1.5 0 0 1 1.1.4l3 3a1.5 1.5 0 0 1 .4 1.1V16.5A1.5 1.5 0 0 1 14.5 18h-9A1.5 1.5 0 0 1 4 16.5v-13ZM11 3.6V6.5A.5.5 0 0 0 11.5 7H14.4L11 3.6ZM6.5 10a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7Zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5Z"/></svg>
+                                        @break
+                                    @case('Qualification')
+                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2.5 12.2 7l5 .7-3.6 3.5.9 5L10 13.8 5.5 16.2l.9-5L2.8 7.7 7.8 7 10 2.5Z"/></svg>
+                                        @break
+                                    @case('Revue')
+                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h9A1.5 1.5 0 0 1 16 3.5v13a.5.5 0 0 1-.8.4L10 13.2 4.8 16.9a.5.5 0 0 1-.8-.4v-13Z"/></svg>
                                         @break
                                     @case('Relais')
                                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v6A2.5 2.5 0 0 1 13.5 14H8.2L4.6 16.7A.5.5 0 0 1 4 16.3V5.5Z"/></svg>

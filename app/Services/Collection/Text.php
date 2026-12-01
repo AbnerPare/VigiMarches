@@ -6,7 +6,7 @@ class Text
 {
     public static function plain(string $value): string
     {
-        $text = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = strip_tags(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $text = str_replace("\xc2\xa0", ' ', $text);
         $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
 
@@ -23,7 +23,21 @@ class Text
             str_contains($text, 'prorog') || str_contains($text, 'reporté') || str_contains($text, 'reporte') || str_contains($text, 'report de') => 'report',
             str_contains($text, 'décret') || str_contains($text, 'decret') || preg_match('/\bloi\b/u', $text) === 1 => 'texte',
             str_contains($text, 'résultat') || str_contains($text, 'resultat') || str_contains($text, 'attribut') => 'resultat',
+            str_contains($text, 'plan de passation') => 'plan',
             default => 'avis',
+        };
+    }
+
+    public static function procedure(string $value): ?string
+    {
+        $text = mb_strtolower($value);
+
+        return match (true) {
+            str_contains($text, 'demande de prix') || str_contains($text, 'demande de cotation') => 'Demande de prix',
+            str_contains($text, 'manifestation') => 'Avis à manifestation d’intérêt',
+            str_contains($text, 'appel d’offres') || str_contains($text, "appel d'offres") => 'Appel d’offres',
+            str_contains($text, 'consultation') => 'Consultation',
+            default => null,
         };
     }
 

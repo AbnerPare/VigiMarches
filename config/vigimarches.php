@@ -29,7 +29,32 @@ return [
     */
     'tenant_schema' => env('VIGIMARCHES_SCHEMA', 'public'),
 
+    /*
+    | Modèle hybride. Gemini Flash, palier gratuit, lit le volume :
+    | classement et relecture des avis déjà publics. Claude Haiku rédige
+    | les courts textes qu'une personne valide ensuite. Le coffre, les CV
+    | et les prix ne partent pas. Plafond simulé : 40 $ par mois, 480 $ par an.
+    */
     'ai' => [
+        'monthly_usd' => 40,
+        'flash' => [
+            'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+            'key' => env('GEMINI_API_KEY'),
+            'input_cents_per_million' => 0,
+            'output_cents_per_million' => 0,
+            'tasks' => ['qualification', 'extraction', 'classement'],
+        ],
+        'haiku' => [
+            'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+            'key' => env('ANTHROPIC_API_KEY'),
+            'input_cents_per_million' => 10,
+            'output_cents_per_million' => 50,
+            'assumed_input_tokens' => 1500,
+            'assumed_output_tokens' => 400,
+            'reviews_per_year' => 365,
+            'redactions_per_year' => 52,
+            'tasks' => ['revue', 'reponse', 'reglementation'],
+        ],
         'fast_model' => env('INFOMANIAK_AI_MODEL_FAST'),
         'large_model' => env('INFOMANIAK_AI_MODEL_LARGE'),
         'embedding_model' => env('INFOMANIAK_AI_EMBEDDING_MODEL'),
@@ -52,7 +77,56 @@ return [
     'alerts' => [
         'reminders' => [10, 5, 2],
         'sms_sender' => env('SMS_SENDER', 'VigiMarches'),
+        'sms_url' => env('SMS_URL'),
         'whatsapp_from' => env('WHATSAPP_FROM'),
+        'whatsapp_url' => env('WHATSAPP_URL'),
+    ],
+
+    /*
+    | Profil de départ de Filinfo, tel que le cahier des charges le décrit :
+    | communication et domaines assimilés. Il se modifie dans l'écran
+    | Qualification, sans changer le code.
+    */
+    'companies' => [
+        [
+            'name' => 'Filinfo',
+            'slug' => 'filinfo',
+            'schema_name' => 'filinfo',
+            'profile' => [
+                'domains' => [
+                    'communication',
+                    'audiovisuel',
+                    'presse',
+                    'publicité',
+                    'communication institutionnelle',
+                    'événementiel',
+                    'édition',
+                    'impression',
+                    'supports',
+                    'production de contenus',
+                    'services SMS',
+                ],
+                'keywords' => [
+                    'communication',
+                    'audiovisuel',
+                    'presse',
+                    'publicité',
+                    'événementiel',
+                    'édition',
+                    'impression',
+                    'support',
+                    'contenu',
+                    'sms',
+                    'film',
+                    'radio',
+                    'affichage',
+                ],
+                'regions' => [],
+                'amount_min' => null,
+                'amount_max' => null,
+                'approvals' => [],
+            ],
+        ],
     ],
 
     /*
@@ -102,6 +176,38 @@ return [
                 'url' => 'https://www.faso-marches.com.bf/marches/',
                 'official' => false,
                 'collector' => 'fasomarches',
+            ],
+            [
+                'code' => 'ungm',
+                'name' => 'UNGM — avis des Nations unies',
+                'category' => 'bailleur',
+                'url' => 'https://www.ungm.org/Public/Notice',
+                'official' => false,
+                'collector' => 'html',
+            ],
+            [
+                'code' => 'banque-mondiale',
+                'name' => 'Banque mondiale — avis de passation',
+                'category' => 'bailleur',
+                'url' => 'https://projects.worldbank.org/en/projects-operations/procurement',
+                'official' => false,
+                'collector' => 'html',
+            ],
+            [
+                'code' => 'bad',
+                'name' => 'Banque africaine de développement — avis',
+                'category' => 'bailleur',
+                'url' => 'https://www.afdb.org/en/documents/project-related-procurement',
+                'official' => false,
+                'collector' => 'html',
+            ],
+            [
+                'code' => 'union-europeenne',
+                'name' => 'Union européenne — appels à propositions',
+                'category' => 'bailleur',
+                'url' => 'https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/calls-for-proposals',
+                'official' => false,
+                'collector' => 'html',
             ],
         ],
     ],

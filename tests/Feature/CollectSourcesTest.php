@@ -40,6 +40,7 @@ class CollectSourcesTest extends TestCase
                   <a href="/marches/1088/">Voir détail</a>
                 </div>
             HTML),
+            '*' => Http::response('<html></html>'),
         ]);
 
         $this->artisan('vigimarches:collect')->assertSuccessful();
@@ -145,6 +146,7 @@ class CollectSourcesTest extends TestCase
                   <a href="/marches/1088/">Voir détail</a>
                 </div>
             HTML),
+            '*' => Http::response('<html></html>'),
         ]);
 
         $this->artisan('vigimarches:collect')->assertSuccessful();
