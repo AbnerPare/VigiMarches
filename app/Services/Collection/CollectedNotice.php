@@ -14,6 +14,8 @@ class CollectedNotice
         public ?int $quotidienNumber = null,
         public ?string $publishedOn = null,
         public ?string $deadlineOn = null,
+        public bool $requirementsRead = false,
+        public array $requirements = [],
     ) {}
 
     public function fingerprint(): string

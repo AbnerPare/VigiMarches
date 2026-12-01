@@ -69,7 +69,7 @@ class NoticeStore
      */
     private function attributes(CollectedNotice $incoming): array
     {
-        return [
+        $attributes = [
             'kind' => $incoming->kind,
             'reference' => $incoming->reference,
             'authority' => $incoming->authority,
@@ -79,6 +79,12 @@ class NoticeStore
             'published_on' => $incoming->publishedOn,
             'deadline_on' => $incoming->deadlineOn,
         ];
+
+        if ($incoming->requirementsRead) {
+            $attributes['requirements'] = $incoming->requirements;
+        }
+
+        return $attributes;
     }
 
     private function fillExisting(Notice $notice, CollectedNotice $incoming, Source $source): ?string
@@ -96,6 +102,10 @@ class NoticeStore
             if (blank($notice->{$field}) && filled($value)) {
                 $notice->{$field} = $value;
             }
+        }
+
+        if ($incoming->requirementsRead && ($source->official || $notice->requirements === null)) {
+            $notice->requirements = $incoming->requirements;
         }
 
         $previous = (string) $notice->object;

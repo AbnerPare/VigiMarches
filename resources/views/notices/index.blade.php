@@ -4,6 +4,7 @@
         Les sources publiques sont lues à 3 h, 8 h, 12 h et 16 h, heure de Ouagadougou.
         L’édition du ministère fait foi. Une annonce vue aussi ailleurs reste une seule fiche, et un écart est signalé.
         Un champ qui n’est pas écrit sur la source reste vide.
+        Les pièces affichées sont celles écrites dans le texte de l’avis.
     </p>
 
     @if (session('status'))
@@ -100,6 +101,7 @@
             <thead class="border-b border-zinc-200 text-zinc-500">
                 <tr>
                     <th class="px-4 py-3 font-medium">Objet</th>
+                    <th class="px-4 py-3 font-medium">Pièces et dossier</th>
                     <th class="px-4 py-3 font-medium">Autorité</th>
                     <th class="px-4 py-3 font-medium">Référence</th>
                     <th class="px-4 py-3 font-medium">Sources</th>
@@ -112,6 +114,23 @@
                             <a href="{{ $notice->sightings->first()?->url ?? '#' }}">{{ $notice->object }}</a>
                             @if ($notice->published_on)
                                 <div class="text-zinc-500">{{ $notice->published_on->format('d/m/Y') }}</div>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
+                            @if ($notice->requirements === null)
+                                <span class="text-zinc-500">Pas encore lu</span>
+                            @elseif ($notice->requirements === [])
+                                <span class="text-zinc-600">Non écrit dans l’avis</span>
+                            @else
+                                @foreach (['remettre' => 'À remettre', 'retirer' => 'À retirer'] as $kind => $heading)
+                                    @php $items = collect($notice->requirements)->where('kind', $kind) @endphp
+                                    @if ($items->isNotEmpty())
+                                        <div class="{{ $kind === 'retirer' ? 'mt-2' : '' }} font-medium">{{ $heading }}</div>
+                                        @foreach ($items as $item)
+                                            <div class="mt-1 text-zinc-700">– {{ $item['label'] }}</div>
+                                        @endforeach
+                                    @endif
+                                @endforeach
                             @endif
                         </td>
                         <td class="px-4 py-3">{{ $notice->authority }}</td>
@@ -130,7 +149,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td class="px-4 py-3 text-zinc-600" colspan="4">Aucun avis pour le moment.</td>
+                        <td class="px-4 py-3 text-zinc-600" colspan="5">Aucun avis pour le moment.</td>
                     </tr>
                 @endforelse
             </tbody>

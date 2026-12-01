@@ -7,6 +7,7 @@ use App\Services\Collection\DgcmefListingParser;
 use App\Services\Collection\FasoMarchesParser;
 use App\Services\Collection\HtmlPageParser;
 use App\Services\Collection\IssueGapFinder;
+use App\Services\Collection\RequiredDocumentsParser;
 use App\Services\Collection\SecopListingParser;
 use App\Services\Collection\Text;
 use PHPUnit\Framework\TestCase;
@@ -103,6 +104,58 @@ class CollectionParsersTest extends TestCase
     {
         $this->assertSame([4541], (new IssueGapFinder)->missing([4540, 4542, 4542]));
         $this->assertSame([], (new IssueGapFinder)->missing([]));
+    }
+
+    public function test_the_written_submission_file_is_listed_and_a_usual_checklist_is_not(): void
+    {
+        $text = <<<'TEXT'
+            devront produire, comme les autres, un dossier composé de :
+            a) Une lettre de demande d'inscription adressée à la personne responsable
+            b) Une présentation de l'entreprise indiquant son domaine d'activité
+            c) Une copie de l'agrément pour les domaines qui l'exigent
+            d) Une copie du Registre de commerce et de crédit mobilier
+            e) Une copie de l'identifiant financier unique (IFU).
+            NB : Aucun candidat ne peut soumissionner dans plus de trois domaines.
+            Pièces habituellement demandées : attestation fiscale, CNSS, certificat de non faillite.
+        TEXT;
+
+        $items = (new RequiredDocumentsParser)->read($text);
+
+        $this->assertSame([
+            'Une lettre de demande d\'inscription adressée à la personne responsable',
+            'Une présentation de l\'entreprise indiquant son domaine d\'activité',
+            'Une copie de l\'agrément pour les domaines qui l\'exigent',
+            'Une copie du Registre de commerce et de crédit mobilier',
+            'Une copie de l\'identifiant financier unique (IFU)',
+        ], array_column($items, 'label'));
+        $this->assertNotContains('retirer', array_column($items, 'kind'));
+    }
+
+    public function test_a_price_request_keeps_the_guarantee_and_the_file_to_withdraw(): void
+    {
+        $text = <<<'TEXT'
+            ouverte aux personnes physiques ou morales titulaire d'un agrément ou autorisation d'exercer dans le domaine du gardiennage délivré par le Ministère en charge de la sécurité pour autant qu'elles ne soient pas sous le coup d'interdiction.
+            Tout candidat doit retirer un jeu complet du dossier de demande de prix au bureau indiqué, moyennant paiement d'un montant non remboursable de trente mille (30 000) FCFA pour le lot1 au service de recouvrement.
+            Les offres présentées en un (01) original et deux (02) copies, et accompagnées d'une garantie de soumission sous la forme d'une déclaration de garantie devront parvenir avant la date limite.
+        TEXT;
+
+        $items = (new RequiredDocumentsParser)->read($text);
+        $labels = array_column($items, 'label');
+
+        $this->assertCount(4, $items);
+        $this->assertSame('Offre en un (01) original et deux (02) copies', $labels[0]);
+        $this->assertStringContainsString('Garantie de soumission sous la forme d\'une déclaration de garantie', $labels[1]);
+        $this->assertStringContainsString('Agrément ou autorisation d\'exercer dans le domaine du gardiennage', $labels[2]);
+        $this->assertStringNotContainsString('pour autant', $labels[2]);
+        $this->assertSame('retirer', $items[3]['kind']);
+        $this->assertStringContainsString('Dossier de demande de prix', $labels[3]);
+        $this->assertStringContainsString('30 000', $labels[3]);
+        $this->assertStringNotContainsString('RCCM', implode(' ', $labels));
+    }
+
+    public function test_a_notice_without_a_file_list_stays_empty(): void
+    {
+        $this->assertSame([], (new RequiredDocumentsParser)->read('Avis de report de la date limite au 12 décembre 2026.'));
     }
 
     public function test_a_french_date_is_read_without_inventing_the_day(): void

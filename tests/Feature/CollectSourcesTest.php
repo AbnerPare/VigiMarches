@@ -61,6 +61,7 @@ class CollectSourcesTest extends TestCase
         $this->assertSame(4542, $notice->quotidien_number);
         $this->assertNotNull($notice->sightings()->where('source_id', Source::query()->where('code', 'fasomarches')->value('id'))->first()->edition_id);
         $this->assertSame(1, Notice::query()->where('reference', 'N° 2026-01/CO/PRCP')->count());
+        $this->assertNull($notice->requirements);
 
         Http::assertSent(function ($request) {
             return str_contains($request->url(), 'service=revue-ms')
@@ -121,5 +122,40 @@ class CollectSourcesTest extends TestCase
         $this->assertFalse((bool) Source::query()->where('name', 'Sidwaya')->value('official'));
 
         $this->get('/avis')->assertOk()->assertSee('Sidwaya')->assertSee('SECOP');
+    }
+
+    public function test_the_submission_file_written_in_the_notice_is_stored(): void
+    {
+        Http::fake([
+            'https://secop-gateway.finances.bf/*' => Http::response(['content' => [], 'last' => true]),
+            'https://www.dgcmef.gov.bf/*' => Http::response('', 200),
+            'https://www.arcop.bf/*' => Http::response('<html></html>'),
+            'https://www.faso-marches.com.bf/marches/1088/texte/' => Http::response(<<<'HTML'
+                <div style="white-space:pre-wrap;">devront produire un dossier composé de :
+                a) Une lettre de demande d'inscription adressée au responsable
+                b) Une copie du Registre de commerce et de crédit mobilier
+                NB : un seul dossier.</div>
+            HTML),
+            'https://www.faso-marches.com.bf/*' => Http::response(<<<'HTML'
+                <div class="marche-card">
+                  <span class="badge badge-orange">Avis</span>
+                  <div class="marche-card-title">Constitution d'une base</div>
+                  <div class="marche-card-autorite">COMMUNE</div>
+                  <i class="fas fa-hashtag"></i><span>N° 2026-01/CO/PRCP</span>
+                  <a href="/marches/1088/">Voir détail</a>
+                </div>
+            HTML),
+        ]);
+
+        $this->artisan('vigimarches:collect')->assertSuccessful();
+
+        $notice = Notice::query()->where('reference', 'N° 2026-01/CO/PRCP')->first();
+
+        $this->assertSame([
+            ['kind' => 'remettre', 'label' => 'Une lettre de demande d\'inscription adressée au responsable'],
+            ['kind' => 'remettre', 'label' => 'Une copie du Registre de commerce et de crédit mobilier'],
+        ], $notice->requirements);
+
+        $this->get('/avis')->assertOk()->assertSee('Une lettre de demande d\'inscription adressée au responsable');
     }
 }

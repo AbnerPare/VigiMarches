@@ -17,6 +17,7 @@ class Notice extends Model
         'quotidien_number',
         'published_on',
         'deadline_on',
+        'requirements',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class Notice extends Model
             'quotidien_number' => 'integer',
             'published_on' => 'date',
             'deadline_on' => 'date',
+            'requirements' => 'array',
         ];
     }
 

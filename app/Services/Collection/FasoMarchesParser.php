@@ -46,6 +46,17 @@ class FasoMarchesParser
         return $notices;
     }
 
+    public function fullText(string $html): ?string
+    {
+        if (preg_match('/white-space:\s*pre-wrap[^>]*>(.*?)<\/div>/isu', $html, $match) !== 1) {
+            return null;
+        }
+
+        $text = Text::plain($match[1]);
+
+        return $text === '' ? null : $text;
+    }
+
     private function capture(string $html, string $pattern): ?string
     {
         if (preg_match($pattern, $html, $match) !== 1) {
