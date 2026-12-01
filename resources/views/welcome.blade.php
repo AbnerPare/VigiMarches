@@ -1,0 +1,57 @@
+<x-layouts.app>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-sm font-medium capitalize text-zinc-500">{{ $today }}</p>
+            <h1 class="mt-1 text-3xl font-semibold tracking-tight">Accueil</h1>
+            <p class="mt-2 max-w-2xl text-zinc-600">
+                Veille, réponse et suivi des marchés publics. Les avis du jour sont lus sur les sources publiques, puis préparés pour la revue de 5 h.
+            </p>
+        </div>
+        <a href="{{ url('/avis') }}" class="rounded-lg bg-[#143028] px-4 py-2.5 text-sm font-medium text-white">Ouvrir les avis</a>
+    </div>
+
+    <section class="mt-8 grid gap-4 sm:grid-cols-3">
+        <a href="{{ url('/avis') }}" class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <p class="text-sm text-zinc-500">Avis en base</p>
+            <p class="mt-2 text-3xl font-semibold tracking-tight">{{ number_format($noticeCount, 0, ',', ' ') }}</p>
+        </a>
+        <a href="{{ url('/avis') }}" class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <p class="text-sm text-zinc-500">Éditions officielles</p>
+            <p class="mt-2 text-3xl font-semibold tracking-tight">{{ number_format($editionCount, 0, ',', ' ') }}</p>
+        </a>
+        <a href="{{ url('/avis') }}" class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <p class="text-sm text-zinc-500">Sources suivies</p>
+            <p class="mt-2 text-3xl font-semibold tracking-tight">{{ number_format($sourceCount, 0, ',', ' ') }}</p>
+        </a>
+    </section>
+
+    <section class="mt-4 grid gap-4 lg:grid-cols-2">
+        <article class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold">Collecte</h2>
+            <p class="mt-2 text-sm leading-6 text-zinc-600">
+                Lectures à 3 h, 8 h, 12 h et 16 h, heure de Ouagadougou. L’édition du ministère fait foi.
+                @if ($lastCollectedAt)
+                    Dernière lecture le {{ \Illuminate\Support\Carbon::parse($lastCollectedAt)->timezone(config('vigimarches.timezone'))->format('d/m/Y à H:i') }}.
+                @else
+                    Aucune lecture n’a encore été lancée.
+                @endif
+            </p>
+            <a href="{{ url('/avis') }}" class="mt-4 inline-block text-sm font-medium text-[#143028] underline decoration-[#143028]/30 underline-offset-4">Voir les sources</a>
+        </article>
+        <article class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold">Relais régional</h2>
+            <p class="mt-2 text-sm leading-6 text-zinc-600">
+                Un avis affiché seulement sur place se photographie ici. La photo reste sur l’appareil sans réseau, puis part dès que la connexion revient.
+            </p>
+            <a href="{{ url('/relais') }}" class="mt-4 inline-block text-sm font-medium text-[#143028] underline decoration-[#143028]/30 underline-offset-4">Transmettre un avis</a>
+        </article>
+    </section>
+
+    <section class="mt-8">
+        <h2 class="text-base font-semibold">Environnement</h2>
+        <p class="mt-1 text-sm text-zinc-500">Les briques nécessaires à la lecture et à l’envoi des documents.</p>
+        <div class="mt-4">
+            <livewire:stack-status />
+        </div>
+    </section>
+</x-layouts.app>
