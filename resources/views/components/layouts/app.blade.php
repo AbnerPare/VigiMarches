@@ -1,27 +1,4 @@
 @props(['title' => null])
-@php
-    $navigation = [
-        ['label' => 'Accueil', 'href' => url('/'), 'active' => request()->is('/')],
-        ['label' => 'Avis', 'href' => url('/avis'), 'active' => request()->is('avis*')],
-        ['label' => 'Qualification', 'href' => url('/qualification'), 'active' => request()->is('qualification')],
-        ['label' => 'Revue', 'href' => url('/revue'), 'active' => request()->is('revue*')],
-        ['label' => 'Intelligence', 'href' => url('/intelligence'), 'active' => request()->is('intelligence')],
-        ['label' => 'Décision', 'href' => url('/decision'), 'active' => request()->is('decision')],
-        ['label' => 'Coffre', 'href' => url('/coffre'), 'active' => request()->is('coffre')],
-        ['label' => 'Réponses', 'href' => url('/reponses'), 'active' => request()->is('reponses')],
-        ['label' => 'Travail', 'href' => url('/travail'), 'active' => request()->is('travail')],
-        ['label' => 'Textes', 'href' => url('/reglementation'), 'active' => request()->is('reglementation')],
-        ['label' => 'Résultats', 'href' => url('/resultats'), 'active' => request()->is('resultats')],
-        ['label' => 'Exécution', 'href' => url('/execution'), 'active' => request()->is('execution')],
-        ['label' => 'Pilotage', 'href' => url('/pilotage'), 'active' => request()->is('pilotage')],
-        ['label' => 'Abonnés', 'href' => url('/abonnes'), 'active' => request()->is('abonnes')],
-        ['label' => 'Concurrents', 'href' => url('/concurrents'), 'active' => request()->is('concurrents')],
-        ['label' => 'Acheteurs', 'href' => url('/acheteurs'), 'active' => request()->is('acheteurs')],
-        ['label' => 'Conformité', 'href' => url('/conformite'), 'active' => request()->is('conformite')],
-        ['label' => 'Relais', 'href' => url('/relais'), 'active' => request()->is('relais*')],
-        ['label' => 'Files', 'href' => url('/horizon'), 'active' => false],
-    ];
-@endphp
 <!DOCTYPE html>
 <html lang="fr">
     <head>
@@ -35,55 +12,58 @@
         <link rel="icon" href="{{ asset('icons/icon.svg') }}" type="image/svg+xml">
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet">
+        <style>[x-cloak]{display:none !important}</style>
+        <script>
+            document.documentElement.classList.toggle('dark', localStorage.getItem('vigimarches-theme') === 'dark');
+        </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="min-h-screen bg-zinc-100 text-zinc-900 antialiased">
-        <div class="flex min-h-screen">
-            <aside class="sticky top-0 flex h-screen w-20 shrink-0 flex-col bg-[#143028] text-zinc-100 sm:w-64">
-                <a href="{{ url('/') }}" class="flex items-center gap-3 px-4 py-5 sm:px-5">
-                    <img src="{{ asset('icons/icon.svg') }}" alt="" class="h-9 w-9 rounded-lg">
-                    <span class="hidden text-base font-semibold tracking-tight sm:block">VigiMarchés</span>
-                </a>
-                <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 sm:px-3" aria-label="Menu principal">
-                    @foreach ($navigation as $item)
-                        <a
-                            href="{{ $item['href'] }}"
-                            @class([
-                                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium',
-                                'bg-white/10 text-white' => $item['active'],
-                                'text-zinc-300 hover:bg-white/10 hover:text-white' => ! $item['active'],
-                            ])
-                            @if ($item['active']) aria-current="page" @endif
-                        >
-                            <span class="mx-auto sm:mx-0" aria-hidden="true">
-                                @switch($item['label'])
-                                    @case('Accueil')
-                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10.7 2.3a1 1 0 0 0-1.4 0l-7 7A1 1 0 0 0 3 11h1v6a1 1 0 0 0 1 1h3.5a.5.5 0 0 0 .5-.5V13h2v4.5a.5.5 0 0 0 .5.5H15a1 1 0 0 0 1-1v-6h1a1 1 0 0 0 .7-1.7l-7-7Z"/></svg>
-                                        @break
-                                    @case('Avis')
-                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h6.1a1.5 1.5 0 0 1 1.1.4l3 3a1.5 1.5 0 0 1 .4 1.1V16.5A1.5 1.5 0 0 1 14.5 18h-9A1.5 1.5 0 0 1 4 16.5v-13ZM11 3.6V6.5A.5.5 0 0 0 11.5 7H14.4L11 3.6ZM6.5 10a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1h-7Zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5Z"/></svg>
-                                        @break
-                                    @case('Qualification')
-                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2.5 12.2 7l5 .7-3.6 3.5.9 5L10 13.8 5.5 16.2l.9-5L2.8 7.7 7.8 7 10 2.5Z"/></svg>
-                                        @break
-                                    @case('Revue')
-                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h9A1.5 1.5 0 0 1 16 3.5v13a.5.5 0 0 1-.8.4L10 13.2 4.8 16.9a.5.5 0 0 1-.8-.4v-13Z"/></svg>
-                                        @break
-                                    @case('Relais')
-                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v6A2.5 2.5 0 0 1 13.5 14H8.2L4.6 16.7A.5.5 0 0 1 4 16.3V5.5Z"/></svg>
-                                        @break
-                                    @default
-                                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v2A1.5 1.5 0 0 1 15.5 9h-11A1.5 1.5 0 0 1 3 7.5v-2Zm0 7A1.5 1.5 0 0 1 4.5 11h11a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-2Z"/></svg>
-                                @endswitch
-                            </span>
-                            <span class="hidden sm:inline">{{ $item['label'] }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-                <p class="hidden px-5 py-4 text-xs text-zinc-400 sm:block">Ouagadougou</p>
-            </aside>
-            <div class="min-w-0 flex-1">
+    <body class="min-h-screen bg-gray-100 text-gray-950 antialiased">
+        <div
+            class="min-h-screen lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]"
+            x-data="{
+                sidebarOpen: false,
+                dark: document.documentElement.classList.contains('dark'),
+                toggleTheme() {
+                    this.dark = ! this.dark
+                    document.documentElement.classList.toggle('dark', this.dark)
+                    localStorage.setItem('vigimarches-theme', this.dark ? 'dark' : 'light')
+                },
+            }"
+        >
+            <div
+                x-show="sidebarOpen"
+                x-cloak
+                x-on:click="sidebarOpen = false"
+                class="fixed inset-0 z-30 bg-gray-950/50 lg:hidden"
+            ></div>
+            <x-sidebar />
+
+            <div class="min-w-0">
+                <header class="sticky top-0 z-20 flex h-16 items-center gap-x-3 bg-white px-4 shadow-sm ring-1 ring-gray-950/5">
+                    <button type="button" class="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50 hover:text-gray-700 lg:hidden" x-on:click="sidebarOpen = true" aria-label="Ouvrir le menu">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                        </svg>
+                    </button>
+                    <span class="truncate text-base font-semibold lg:hidden">VigiMarchés</span>
+                    <div class="ml-auto flex items-center gap-2">
+                        <button type="button" class="app-icon-button flex size-9 items-center justify-center rounded-lg" x-on:click="toggleTheme()" aria-label="Changer le thème">
+                            <svg x-show="!dark" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M10 2a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 2Zm0 13a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 15Zm8-5a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 18 10ZM5.25 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 5.25 10Zm9.48-4.73a.75.75 0 0 1 0 1.06l-1.06 1.06a.75.75 0 1 1-1.06-1.06l1.06-1.06a.75.75 0 0 1 1.06 0ZM7.4 12.6a.75.75 0 0 1 0 1.06l-1.06 1.06a.75.75 0 0 1-1.06-1.06l1.06-1.06a.75.75 0 0 1 1.06 0Zm6.26 2.12a.75.75 0 0 1-1.06 0l-1.06-1.06a.75.75 0 0 1 1.06-1.06l1.06 1.06a.75.75 0 0 1 0 1.06ZM7.4 7.4a.75.75 0 0 1-1.06 0L5.28 6.34a.75.75 0 1 1 1.06-1.06L7.4 6.34a.75.75 0 0 1 0 1.06ZM10 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/>
+                            </svg>
+                            <svg x-show="dark" x-cloak class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M17.46 11.07A7.25 7.25 0 0 1 8.93 2.54a.75.75 0 0 0-.9-.97A8.5 8.5 0 1 0 18.43 12a.75.75 0 0 0-.97-.93Z"/>
+                            </svg>
+                        </button>
+                        <button type="button" class="app-icon-button flex size-9 items-center justify-center rounded-lg" x-on:click="window.location.reload()" aria-label="Actualiser la page" title="Actualiser la page">
+                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
                 <main class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
                     {{ $slot }}
                 </main>
