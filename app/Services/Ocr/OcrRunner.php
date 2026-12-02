@@ -3,6 +3,7 @@
 namespace App\Services\Ocr;
 
 use App\Services\Binaries;
+use App\Services\Collection\PdfText;
 use Symfony\Component\Process\Process;
 
 class OcrRunner
@@ -44,5 +45,49 @@ class OcrRunner
         $process->mustRun();
 
         return $process->getOutput();
+    }
+
+    public function recognizePdf(string $bytes): ?string
+    {
+        $binary = $this->ocrmypdf();
+
+        if ($binary === null) {
+            return null;
+        }
+
+        $input = tempnam(sys_get_temp_dir(), 'vigimarches-');
+        $output = tempnam(sys_get_temp_dir(), 'vigimarches-ocr-');
+
+        if ($input === false || $output === false) {
+            return null;
+        }
+
+        $pdf = $input.'.pdf';
+        $recognized = $output.'.pdf';
+        rename($input, $pdf);
+        rename($output, $recognized);
+
+        try {
+            file_put_contents($pdf, $bytes);
+            $process = new Process([
+                $binary,
+                '--skip-text',
+                '-l',
+                (string) config('vigimarches.ocr.language', 'fra'),
+                $pdf,
+                $recognized,
+            ]);
+            $process->setTimeout(180);
+            $process->run();
+
+            if (! $process->isSuccessful() || ! is_file($recognized)) {
+                return null;
+            }
+
+            return (new PdfText)->read((string) file_get_contents($recognized));
+        } finally {
+            @unlink($pdf);
+            @unlink($recognized);
+        }
     }
 }

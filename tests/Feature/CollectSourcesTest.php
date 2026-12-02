@@ -6,13 +6,17 @@ use App\Models\Notice;
 use App\Models\Source;
 use App\Services\Collection\CollectedNotice;
 use App\Services\Collection\CollectionResult;
+use App\Services\Collection\EditionReader;
 use App\Services\Collection\NoticeStore;
+use App\Services\Ocr\OcrRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\TestCase;
 
 class CollectSourcesTest extends TestCase
 {
+    use ActsAsAdministrator;
     use RefreshDatabase;
 
     public function test_collection_stores_the_official_edition_and_one_notice_seen_twice(): void
@@ -102,9 +106,22 @@ class CollectSourcesTest extends TestCase
         $this->assertSame('Achat de fournitures', $notice->object);
         $this->assertSame(1, Notice::query()->count());
         $this->assertSame(
-            'Le texte de cette source diffère de la fiche retenue.',
+            'Cette source diffère de la fiche retenue.',
             $notice->sightings()->where('source_id', $source->id)->value('discrepancy'),
         );
+    }
+
+    public function test_a_pdf_without_a_text_layer_stays_empty_until_ocr_is_installed(): void
+    {
+        if (app(OcrRunner::class)->ocrmypdf() !== null) {
+            $this->markTestSkipped('OCR is installed on this machine.');
+        }
+
+        $reading = app(EditionReader::class)->read('%PDF-1.4 not a real document');
+
+        $this->assertNull($reading->text);
+        $this->assertSame('illisible', $reading->status);
+        $this->assertSame('Le PDF n’a pas de couche de texte, et l’OCR n’est pas installé.', $reading->note);
     }
 
     public function test_a_newspaper_page_can_be_added_and_is_listed(): void

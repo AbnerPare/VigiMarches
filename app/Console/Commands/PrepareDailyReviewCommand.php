@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Company;
 use App\Models\Notice;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Qualification\RelevanceScorer;
@@ -16,14 +17,18 @@ class PrepareDailyReviewCommand extends Command
 
     public function handle(CompanyDirectory $companies, RelevanceScorer $scorer, ReviewWriter $writer): int
     {
-        $company = $companies->filinfo();
+        $companies->filinfo();
+        $day = now()->timezone(config('vigimarches.timezone'));
+        $notices = Notice::query()->orderBy('id')->get();
 
-        foreach (Notice::query()->orderBy('id')->get() as $notice) {
-            $scorer->propose($notice, $company);
+        foreach (Company::query()->orderBy('id')->get() as $company) {
+            foreach ($notices as $notice) {
+                $scorer->propose($notice, $company);
+            }
+
+            $review = $writer->write($company, $day);
+            $this->info($company->name.' : '.$review->notice_count.' notice(s) on '.$review->review_on->format('d/m/Y').'.');
         }
-
-        $review = $writer->write($company, now()->timezone(config('vigimarches.timezone')));
-        $this->info($review->notice_count.' avis dans la revue du '.$review->review_on->format('d/m/Y').'.');
 
         return self::SUCCESS;
     }

@@ -1,61 +1,77 @@
 @php
     $groups = [
         [
-            'label' => 'Pilotage',
+            'label' => __('nav.groups.pilotage'),
             'icon' => 'chart',
             'items' => [
-                ['label' => 'Accueil', 'href' => url('/'), 'active' => request()->is('/')],
-                ['label' => 'Pilotage', 'href' => url('/pilotage'), 'active' => request()->is('pilotage')],
-                ['label' => 'Intelligence', 'href' => url('/intelligence'), 'active' => request()->is('intelligence')],
+                ['label' => __('nav.home'), 'href' => url('/'), 'active' => request()->is('/')],
+                ['label' => __('nav.pilotage'), 'href' => url('/pilotage'), 'active' => request()->is('pilotage'), 'ability' => 'pilotage.lire'],
+                ['label' => __('nav.intelligence'), 'href' => url('/intelligence'), 'active' => request()->is('intelligence'), 'ability' => 'intelligence.lire'],
             ],
         ],
         [
-            'label' => 'Veille',
+            'label' => __('nav.groups.veille'),
             'icon' => 'document',
             'items' => [
-                ['label' => 'Avis', 'href' => url('/avis'), 'active' => request()->is('avis*')],
-                ['label' => 'Qualification', 'href' => url('/qualification'), 'active' => request()->is('qualification')],
-                ['label' => 'Revue', 'href' => url('/revue'), 'active' => request()->is('revue*')],
-                ['label' => 'Textes', 'href' => url('/reglementation'), 'active' => request()->is('reglementation')],
+                ['label' => __('nav.avis'), 'href' => url('/avis'), 'active' => request()->is('avis*'), 'ability' => 'avis.lire'],
+                ['label' => __('nav.qualification'), 'href' => url('/qualification'), 'active' => request()->is('qualification'), 'ability' => 'qualification.lire'],
+                ['label' => __('nav.revue'), 'href' => url('/revue'), 'active' => request()->is('revue*'), 'ability' => 'revue.lire'],
+                ['label' => __('nav.textes'), 'href' => url('/reglementation'), 'active' => request()->is('reglementation'), 'ability' => 'textes.lire'],
             ],
         ],
         [
-            'label' => 'Réponse',
+            'label' => __('nav.groups.reponse'),
             'icon' => 'clipboard',
             'items' => [
-                ['label' => 'Décision', 'href' => url('/decision'), 'active' => request()->is('decision')],
-                ['label' => 'Coffre', 'href' => url('/coffre'), 'active' => request()->is('coffre')],
-                ['label' => 'Réponses', 'href' => url('/reponses'), 'active' => request()->is('reponses')],
-                ['label' => 'Travail', 'href' => url('/travail'), 'active' => request()->is('travail')],
+                ['label' => __('nav.decision'), 'href' => url('/decision'), 'active' => request()->is('decision'), 'ability' => 'decision.lire'],
+                ['label' => __('nav.coffre'), 'href' => url('/coffre'), 'active' => request()->is('coffre'), 'ability' => 'coffre.lire'],
+                ['label' => __('nav.reponses'), 'href' => url('/reponses'), 'active' => request()->is('reponses'), 'ability' => 'reponses.lire'],
+                ['label' => __('nav.travail'), 'href' => url('/travail'), 'active' => request()->is('travail'), 'ability' => 'travail.lire'],
             ],
         ],
         [
-            'label' => 'Suivi',
+            'label' => __('nav.groups.suivi'),
             'icon' => 'library',
             'items' => [
-                ['label' => 'Résultats', 'href' => url('/resultats'), 'active' => request()->is('resultats')],
-                ['label' => 'Exécution', 'href' => url('/execution'), 'active' => request()->is('execution')],
-                ['label' => 'Conformité', 'href' => url('/conformite'), 'active' => request()->is('conformite')],
+                ['label' => __('nav.resultats'), 'href' => url('/resultats'), 'active' => request()->is('resultats'), 'ability' => 'resultats.lire'],
+                ['label' => __('nav.execution'), 'href' => url('/execution'), 'active' => request()->is('execution'), 'ability' => 'execution.lire'],
+                ['label' => __('nav.conformite'), 'href' => url('/conformite'), 'active' => request()->is('conformite'), 'ability' => 'conformite.lire'],
             ],
         ],
         [
-            'label' => 'Réseau',
+            'label' => __('nav.groups.reseau'),
             'icon' => 'users',
             'items' => [
-                ['label' => 'Abonnés', 'href' => url('/abonnes'), 'active' => request()->is('abonnes')],
-                ['label' => 'Concurrents', 'href' => url('/concurrents'), 'active' => request()->is('concurrents')],
-                ['label' => 'Acheteurs', 'href' => url('/acheteurs'), 'active' => request()->is('acheteurs')],
-                ['label' => 'Relais', 'href' => url('/relais'), 'active' => request()->is('relais*')],
+                ['label' => __('nav.abonnes'), 'href' => url('/abonnes'), 'active' => request()->is('abonnes'), 'ability' => 'abonnes.lire'],
+                ['label' => __('nav.concurrents'), 'href' => url('/concurrents'), 'active' => request()->is('concurrents'), 'ability' => 'concurrents.lire'],
+                ['label' => __('nav.acheteurs'), 'href' => url('/acheteurs'), 'active' => request()->is('acheteurs'), 'ability' => 'acheteurs.lire'],
+                ['label' => __('nav.relais'), 'href' => url('/relais'), 'active' => request()->is('relais*'), 'ability' => 'relais.lire'],
             ],
         ],
         [
-            'label' => 'Système',
+            'label' => __('nav.groups.systeme'),
             'icon' => 'cog',
             'items' => [
-                ['label' => 'Files', 'href' => url('/horizon'), 'active' => request()->is('horizon*')],
+                ['label' => __('nav.comptes'), 'href' => url('/comptes'), 'active' => request()->is('comptes'), 'ability' => 'comptes.lire'],
+                ['label' => __('nav.parametres'), 'href' => url('/parametres'), 'active' => request()->is('parametres'), 'ability' => 'parametres.lire'],
+                ['label' => __('nav.profile'), 'href' => route('profile.edit'), 'active' => request()->is('profile')],
+                ['label' => __('nav.files'), 'href' => url('/horizon'), 'active' => request()->is('horizon*'), 'ability' => 'files'],
             ],
         ],
     ];
+
+    $groups = collect($groups)
+        ->map(function (array $group): array {
+            $group['items'] = array_values(array_filter(
+                $group['items'],
+                fn (array $item): bool => ! isset($item['ability']) || (auth()->user()?->can($item['ability']) ?? false),
+            ));
+
+            return $group;
+        })
+        ->filter(fn (array $group): bool => $group['items'] !== [])
+        ->values()
+        ->all();
 @endphp
 
 <aside
@@ -71,7 +87,7 @@
 
     <nav
         class="flex grow flex-col gap-y-7 overflow-y-auto bg-white px-6 py-8"
-        aria-label="Navigation"
+        aria-label="{{ __('ui.navigation') }}"
         x-data="{
             collapsed: {},
             init() {
@@ -153,6 +169,6 @@
                 </li>
             @endforeach
         </ul>
-        <p class="mt-auto px-2 pt-6 text-xs text-gray-400">Ouagadougou</p>
+        <p class="mt-auto px-2 pt-6 text-xs text-gray-400">{{ __('ui.city') }}</p>
     </nav>
 </aside>

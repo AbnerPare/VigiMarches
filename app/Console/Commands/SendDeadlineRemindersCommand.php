@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Company;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Review\ReminderDispatcher;
 use Illuminate\Console\Command;
@@ -14,8 +15,15 @@ class SendDeadlineRemindersCommand extends Command
 
     public function handle(CompanyDirectory $companies, ReminderDispatcher $reminders): int
     {
-        $count = $reminders->dispatch($companies->filinfo(), now()->timezone(config('vigimarches.timezone')));
-        $this->info($count.' rappel(s) préparés.');
+        $companies->filinfo();
+        $day = now()->timezone(config('vigimarches.timezone'));
+        $count = 0;
+
+        foreach (Company::query()->orderBy('id')->get() as $company) {
+            $count += $reminders->dispatch($company, $day);
+        }
+
+        $this->info($count.' reminder(s) prepared.');
 
         return self::SUCCESS;
     }

@@ -1,6 +1,12 @@
-<x-layouts.app title="Pilotage">
-    <h1 class="text-3xl font-semibold tracking-tight">Pilotage</h1>
-    <p class="mt-3 max-w-2xl text-zinc-600">Les chiffres viennent des tables déjà remplies. Aucun taux n’est estimé. Le fichier est préparé pour Filinfo Pilotage, sans envoi automatique.</p>
+<x-layouts.app title="{{ __('nav.pilotage') }}">
+    <x-ui.page-header heading="{{ __('nav.pilotage') }}">
+        <x-slot:actions>
+            <x-ui.icon-button tooltip="Télécharger la situation" href="{{ url('/pilotage/export') }}">
+                <x-ui.icon name="download" />
+            </x-ui.icon-button>
+        </x-slot:actions>
+    </x-ui.page-header>
+    <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Les chiffres viennent des tables déjà remplies. Aucun taux n’est estimé. Le fichier est préparé pour Filinfo Pilotage, sans envoi automatique.</p>
     @if (session('status'))
         <p class="mt-4 rounded border border-zinc-200 bg-white px-4 py-3 text-sm">{{ session('status') }}</p>
     @endif
@@ -12,5 +18,4 @@
             </article>
         @endforeach
     </section>
-    <a class="mt-6 inline-block rounded bg-[#143028] px-4 py-2 text-sm text-white" href="{{ url('/pilotage/export') }}">Télécharger la situation</a>
 </x-layouts.app>

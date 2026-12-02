@@ -15,7 +15,7 @@ class QualificationController extends Controller
 {
     public function index(CompanyDirectory $companies): View
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
 
         return view('qualification.index', [
             'company' => $company,
@@ -40,7 +40,7 @@ class QualificationController extends Controller
             'amount_max' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $companies->saveProfile($company, [
             'domains' => $companies->lines($data['domains'] ?? ''),
             'keywords' => $companies->lines($data['keywords'] ?? ''),
@@ -50,12 +50,12 @@ class QualificationController extends Controller
             'amount_max' => $data['amount_max'] ?? null,
         ]);
 
-        return redirect('/qualification')->with('status', 'Le profil de l’entreprise est enregistré.');
+        return redirect('/qualification')->with('status', 'Le profil est enregistré.');
     }
 
     public function propose(CompanyDirectory $companies, RelevanceScorer $scorer): RedirectResponse
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $count = 0;
 
         foreach (Notice::query()->orderBy('id')->get() as $notice) {

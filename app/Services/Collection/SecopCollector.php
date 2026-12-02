@@ -11,7 +11,7 @@ class SecopCollector
 {
     public function __construct(
         private SecopListingParser $parser,
-        private PdfText $pdf,
+        private EditionReader $reader,
         private QuotidienNoticeParser $notices,
     ) {}
 
@@ -36,9 +36,19 @@ class SecopCollector
         } while (! $last && $page < 15);
 
         $notices = [];
+        $pending = 0;
 
-        foreach (array_slice($editions, 0, 4) as $edition) {
+        foreach ($editions as $edition) {
+            if ($this->alreadyRead($source, $edition)) {
+                continue;
+            }
+
             $notices = array_merge($notices, $this->readEdition($source, $edition));
+            $pending++;
+
+            if ($pending === 4) {
+                break;
+            }
         }
 
         return new CollectionResult($editions, $notices);
@@ -63,7 +73,7 @@ class SecopCollector
                 ->withHeaders(['User-Agent' => 'VigiMarches/1.0', 'Accept' => 'application/pdf,*/*'])
                 ->get($edition->documentUrl);
             $response->throw();
-            $text = $this->pdf->read($response->body());
+            $reading = $this->reader->read($response->body());
         } catch (Throwable) {
             $edition->textStatus = 'illisible';
             $edition->textNote = 'Le PDF n’a pas pu être lu.';
@@ -71,18 +81,27 @@ class SecopCollector
             return [];
         }
 
-        if ($text === null) {
-            $edition->textStatus = 'illisible';
-            $edition->textNote = 'Le PDF n’a pas livré de texte.';
+        $edition->textStatus = $reading->status;
+        $edition->textNote = $reading->note;
 
+        if ($reading->text === null) {
             return [];
         }
 
-        $found = $this->notices->notices($text, $edition);
+        $found = $this->notices->notices($reading->text, $edition);
         $edition->textStatus = 'lu';
         $edition->textNote = $found === [] ? 'Le texte a été lu. Aucun avis n’y a été découpé.' : null;
 
         return $found;
+    }
+
+    private function alreadyRead(Source $source, CollectedEdition $edition): bool
+    {
+        return Edition::query()
+            ->where('source_id', $source->id)
+            ->where('external_key', $edition->key)
+            ->where('text_status', 'lu')
+            ->exists();
     }
 
     private function http()

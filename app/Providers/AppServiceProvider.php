@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Support\Access;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Pgvector\Laravel\Schema;
 
@@ -21,5 +24,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::register();
+
+        foreach (Access::modules() as $module => $label) {
+            foreach (Access::actions() as $action => $actionLabel) {
+                $ability = $module.'.'.$action;
+                Gate::define($ability, fn (User $user): bool => Access::allows($user, $ability));
+            }
+        }
+
+        foreach (['administrer', 'valider', 'contribuer', 'relais', 'voir', 'files'] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $ability === 'files'
+                ? $user->roleSlug() === 'administrateur'
+                : Access::allows($user, $ability));
+        }
     }
 }

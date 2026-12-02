@@ -2,7 +2,10 @@
 
 namespace App\Services\Qualification;
 
+use App\Enums\UserRole;
 use App\Models\Company;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 
 class CompanyDirectory
 {
@@ -24,6 +27,31 @@ class CompanyDirectory
         }
 
         return $company;
+    }
+
+    /**
+     * @return Collection<int, Company>
+     */
+    public function choices(?User $user): Collection
+    {
+        $this->filinfo();
+
+        $query = Company::query()->orderBy('id');
+
+        if ($user !== null && ! in_array($user->roleSlug(), [UserRole::Administrateur->value, UserRole::Responsable->value], true) && $user->company_id !== null) {
+            $query->whereKey($user->company_id);
+        }
+
+        return $query->get();
+    }
+
+    public function current(): Company
+    {
+        $choices = $this->choices(auth()->user());
+        $selected = (int) session('vigimarches.company_id');
+        $company = $choices->firstWhere('id', $selected);
+
+        return $company ?? $choices->firstWhere('slug', 'filinfo') ?? $choices->first() ?? $this->filinfo();
     }
 
     /**

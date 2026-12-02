@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire;
+
+use App\Services\Qualification\CompanyDirectory;
+use Illuminate\View\View;
+use Livewire\Component;
+
+class OrganizationSelect extends Component
+{
+    public ?int $companyId = null;
+
+    public function mount(CompanyDirectory $companies): void
+    {
+        $this->companyId = $companies->current()->id;
+    }
+
+    public function updatedCompanyId(mixed $value): void
+    {
+        $companies = app(CompanyDirectory::class);
+        $allowed = $companies->choices(auth()->user())->contains('id', (int) $value);
+
+        if (! $allowed) {
+            $this->companyId = $companies->current()->id;
+
+            return;
+        }
+
+        session(['vigimarches.company_id' => (int) $value]);
+
+        $this->redirect(url()->previous() ?: url('/'));
+    }
+
+    public function render(CompanyDirectory $companies): View
+    {
+        return view('livewire.organization-select', [
+            'companies' => $companies->choices(auth()->user()),
+        ]);
+    }
+}

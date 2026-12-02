@@ -125,6 +125,7 @@ return [
                 'amount_min' => null,
                 'amount_max' => null,
                 'approvals' => [],
+                'tax_regime' => 'TVA non applicable',
             ],
         ],
     ],

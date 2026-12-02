@@ -37,7 +37,7 @@ class NoticeController extends Controller
     {
         $report = $runner->run();
 
-        return redirect('/avis')->with('status', $report->editions.' édition(s) et '.$report->notices.' avis recueillis. '.$report->failed.' source(s) n’ont pas répondu.');
+        return redirect('/avis')->with('status', $report->editions.' édition(s) et '.$report->notices.' avis collectés. '.$report->failed.' source(s) n’ont pas répondu.');
     }
 
     public function store(Request $request, CollectionRunner $runner): RedirectResponse
@@ -47,6 +47,12 @@ class NoticeController extends Controller
             'url' => ['required', 'url', 'max:500', 'unique:sources,url'],
             'category' => ['required', Rule::enum(SourceCategory::class)],
             'official' => ['sometimes', 'boolean'],
+        ], [
+            'name.required' => 'Le nom est requis.',
+            'url.required' => 'L’adresse est requise.',
+            'url.url' => 'L’adresse n’est pas valable.',
+            'url.unique' => 'Cette adresse est déjà une source.',
+            'category.required' => 'La catégorie est requise.',
         ]);
 
         $runner->addPage(
@@ -56,6 +62,6 @@ class NoticeController extends Controller
             $request->boolean('official'),
         );
 
-        return redirect('/avis')->with('status', 'La page a été ajoutée. La prochaine collecte la lira.');
+        return redirect('/avis')->with('status', 'La page est ajoutée. La prochaine collecte la lira.');
     }
 }

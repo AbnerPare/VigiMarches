@@ -139,7 +139,7 @@ class VersionFourController extends Controller
             'proof' => ['nullable', 'string', 'max:5000'],
             'source' => ['nullable', 'string', 'max:180'],
         ]);
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $path = $writer->appeal($company, $data['title'], $data['article'] ?? null, $data['proof'] ?? null, $data['source'] ?? null);
 
         Appeal::query()->create([

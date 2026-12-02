@@ -4,11 +4,15 @@ namespace Tests\Unit;
 
 use App\Services\Ai\HybridBudget;
 use App\Services\Ai\HybridChat;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\TestCase;
 
 class HybridBudgetTest extends TestCase
 {
+    use ActsAsAdministrator;
+    use RefreshDatabase;
     public function test_the_hybrid_stays_inside_the_simulated_annual_envelope(): void
     {
         $projection = HybridBudget::project(51);

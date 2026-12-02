@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'group_created' => 'Le groupe est créé.',
+    'group_saved' => 'Le groupe est enregistré.',
+    'group_exists' => 'Ce groupe existe déjà.',
+    'group_admin_locked' => 'Le groupe Administrateur ne peut pas être supprimé.',
+    'group_in_use' => 'Ce groupe a des comptes. Déplacez-les avant de le supprimer.',
+    'group_deleted' => 'Le groupe est supprimé.',
+    'group_admin_permissions' => 'Le groupe Administrateur garde toutes les permissions.',
+    'permissions_saved' => 'Les permissions sont enregistrées.',
+    'user_created' => 'L’utilisateur est créé.',
+    'user_saved' => 'L’utilisateur est enregistré.',
+    'user_deleted' => 'L’utilisateur est supprimé.',
+    'user_self' => 'Votre compte ne se supprime pas ici.',
+    'user_last_admin' => 'Le dernier administrateur ne se supprime pas.',
+    'user_last_admin_role' => 'Le dernier administrateur garde son groupe.',
+    'name_required' => 'Le nom est requis.',
+    'email_required' => 'Le courriel est requis.',
+    'email_invalid' => 'Le courriel n’est pas valable.',
+    'email_taken' => 'Ce courriel est déjà utilisé.',
+    'password_required' => 'Le mot de passe est requis.',
+    'password_min' => 'Le mot de passe contient au moins 8 caractères.',
+    'role_required' => 'Le groupe est requis.',
+];

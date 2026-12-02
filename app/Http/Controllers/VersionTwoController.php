@@ -27,7 +27,7 @@ class VersionTwoController extends Controller
 {
     public function decisions(CompanyDirectory $companies): View
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
 
         return view('suite.decisions', [
             'company' => $company,
@@ -45,19 +45,21 @@ class VersionTwoController extends Controller
             'pieces_note' => ['nullable', 'string', 'max:2000'],
             'partners' => ['nullable', 'string', 'max:2000'],
             'risks' => ['nullable', 'string', 'max:2000'],
-            'choice' => ['required', Rule::in(['repondre', 'attendre', 'renoncer', 'groupement'])],
+            'choice' => ['required', Rule::in(['repondre', 'attendre', 'renoncer', 'groupement', 'sous_traitance'])],
             'motive' => ['required', 'string', 'max:2000'],
             'author_name' => ['required', 'string', 'max:160'],
             'direction' => ['sometimes', 'boolean'],
         ]);
 
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $others = Decision::query()
             ->where('notice_id', $data['notice_id'])
             ->where('company_id', '!=', $company->id)
             ->where('choice', 'repondre')
             ->exists();
-        $blocked = Rules::blockReason($others, $request->boolean('direction'));
+        $blocked = $data['choice'] === 'repondre'
+            ? Rules::blockReason($others, $request->boolean('direction'))
+            : null;
 
         Decision::query()->updateOrCreate(
             ['company_id' => $company->id, 'notice_id' => $data['notice_id']],
@@ -75,12 +77,17 @@ class VersionTwoController extends Controller
             ],
         );
 
-        return redirect('/decision')->with('status', $blocked ?? 'La décision est enregistrée.');
+        return redirect('/decision')->with(
+            'status',
+            $blocked === null
+                ? 'La décision est enregistrée.'
+                : 'La décision est bloquée. La direction doit autoriser deux réponses séparées.',
+        );
     }
 
     public function vault(CompanyDirectory $companies): View
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $today = now()->timezone(config('vigimarches.timezone'))->toDateString();
 
         return view('suite.coffre', [
@@ -92,7 +99,7 @@ class VersionTwoController extends Controller
     public function storeVault(Request $request, CompanyDirectory $companies): RedirectResponse
     {
         $data = $request->validate([
-            'kind' => ['required', Rule::in(['piece', 'reference', 'cv', 'moyen', 'tarif', 'texte'])],
+            'kind' => ['required', Rule::in(['piece', 'reference', 'attestation', 'cv', 'moyen', 'tarif', 'texte'])],
             'label' => ['required', 'string', 'max:180'],
             'detail' => ['nullable', 'string', 'max:5000'],
             'amount' => ['nullable', 'integer', 'min:0'],
@@ -102,7 +109,7 @@ class VersionTwoController extends Controller
 
         $path = $request->file('file')?->store('coffre', 'local');
         VaultItem::query()->create([
-            'company_id' => $companies->filinfo()->id,
+            'company_id' => $companies->current()->id,
             'kind' => $data['kind'],
             'label' => $data['label'],
             'detail' => $data['detail'] ?? null,
@@ -114,9 +121,17 @@ class VersionTwoController extends Controller
         return redirect('/coffre')->with('status', 'L’élément est dans le coffre.');
     }
 
+    public function downloadVault(VaultItem $item, CompanyDirectory $companies): StreamedResponse
+    {
+        abort_unless($item->company_id === $companies->current()->id, 404);
+        abort_if($item->file_path === null || ! Storage::disk('local')->exists($item->file_path), 404);
+
+        return Storage::disk('local')->download($item->file_path, basename($item->file_path));
+    }
+
     public function responses(CompanyDirectory $companies): View
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
 
         return view('suite.reponses', [
             'notices' => Notice::query()->latest('id')->limit(80)->get(),
@@ -144,7 +159,7 @@ class VersionTwoController extends Controller
             $text = $pdf->read($bytes) ?? '';
         }
 
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $requirements = $text === '' ? [] : $documents->read($text);
         $items = VaultItem::query()->where('company_id', $company->id)->get();
         $gaps = Rules::gaps(
@@ -152,6 +167,10 @@ class VersionTwoController extends Controller
             $items->where('kind', 'piece')->pluck('label')->all(),
             $items->where('kind', 'tarif')->isNotEmpty(),
         );
+
+        if ($request->file('file') !== null && $text === '') {
+            $gaps[] = 'Le fichier n’a pas livré de texte.';
+        }
         $tariffs = $items->where('kind', 'tarif')->map(fn (VaultItem $item) => [
             'label' => $item->label,
             'amount' => $item->amount,
@@ -161,7 +180,7 @@ class VersionTwoController extends Controller
             $data['title'],
             $gaps,
             $tariffs,
-            $items->where('kind', 'reference')->pluck('label')->all(),
+            $items->whereIn('kind', ['reference', 'attestation'])->pluck('label')->all(),
             $items->where('kind', 'cv')->pluck('label')->all(),
         );
 
@@ -178,15 +197,22 @@ class VersionTwoController extends Controller
         return redirect('/reponses')->with('status', 'La réponse est prête à relire. Les manques sont signalés.');
     }
 
-    public function validateResponse(BidResponse $response): RedirectResponse
+    public function validateResponse(BidResponse $response, CompanyDirectory $companies): RedirectResponse
     {
+        abort_unless($response->company_id === $companies->current()->id, 404);
+
+        if (is_array($response->gaps) && $response->gaps !== []) {
+            return redirect('/reponses')->with('status', 'La validation est bloquée : un élément manque.');
+        }
+
         $response->forceFill(['status' => 'validee', 'validated_at' => now()])->save();
 
         return redirect('/reponses')->with('status', 'La réponse est validée. La signature et le dépôt restent humains.');
     }
 
-    public function downloadResponse(BidResponse $response): StreamedResponse
+    public function downloadResponse(BidResponse $response, CompanyDirectory $companies): StreamedResponse
     {
+        abort_unless($response->company_id === $companies->current()->id, 404);
         abort_if($response->document_path === null || ! Storage::disk('local')->exists($response->document_path), 404);
 
         return Storage::disk('local')->download($response->document_path, 'reponse.docx');
@@ -194,7 +220,7 @@ class VersionTwoController extends Controller
 
     public function prepareRegistration(Notice $notice, CompanyDirectory $companies, DossierWriter $writer): RedirectResponse
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $domains = Rules::matchingDomains($company->profile['domains'] ?? [], $notice->object.' '.json_encode($notice->details));
         $path = $writer->registration($company, $notice->authority ?: 'structure non écrite', $domains);
 
@@ -210,8 +236,10 @@ class VersionTwoController extends Controller
         return redirect('/reponses')->with('status', 'Le dossier d’inscription est préparé.');
     }
 
-    public function updateRegistration(Request $request, Registration $registration): RedirectResponse
+    public function updateRegistration(Request $request, Registration $registration, CompanyDirectory $companies): RedirectResponse
     {
+        abort_unless($registration->company_id === $companies->current()->id, 404);
+
         $data = $request->validate([
             'deposited_on' => ['nullable', 'date'],
             'valid_until' => ['nullable', 'date'],
@@ -236,7 +264,7 @@ class VersionTwoController extends Controller
             return redirect('/travail')->with('status', 'La date limite n’est pas écrite. Aucun rétroplanning n’est proposé.');
         }
 
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $accepted = Decision::query()
             ->where('company_id', $company->id)
             ->where('notice_id', $notice->id)
@@ -257,8 +285,10 @@ class VersionTwoController extends Controller
         return redirect('/travail')->with('status', 'Les échéances sont proposées à partir de la date limite écrite.');
     }
 
-    public function completeTask(WorkTask $task): RedirectResponse
+    public function completeTask(WorkTask $task, CompanyDirectory $companies): RedirectResponse
     {
+        abort_unless($task->company_id === $companies->current()->id, 404);
+
         $task->forceFill(['status' => 'faite'])->save();
 
         return redirect('/travail')->with('status', 'La tâche est marquée faite.');
@@ -284,7 +314,7 @@ class VersionTwoController extends Controller
 
         Regulation::query()->create([
             ...$data,
-            'company_id' => $companies->filinfo()->id,
+            'company_id' => $companies->current()->id,
             'status' => 'proposee',
         ]);
 

@@ -46,7 +46,7 @@ class VersionThreeController extends Controller
 
         Outcome::query()->create([
             ...$data,
-            'company_id' => $companies->filinfo()->id,
+            'company_id' => $companies->current()->id,
             'appeal_on' => Rules::appealDate($data['published_on'] ?? null, (string) ($data['source_text'] ?? '')),
         ]);
 
@@ -79,7 +79,7 @@ class VersionThreeController extends Controller
 
         ContractEvent::query()->create([
             ...$data,
-            'company_id' => $companies->filinfo()->id,
+            'company_id' => $companies->current()->id,
         ]);
 
         return redirect('/execution')->with('status', 'L’étape d’exécution est enregistrée.');
@@ -87,7 +87,7 @@ class VersionThreeController extends Controller
 
     public function steering(CompanyDirectory $companies): View
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
 
         return view('suite.pilotage', [
             'figures' => $this->figures($company->id),
@@ -96,7 +96,7 @@ class VersionThreeController extends Controller
 
     public function exportSteering(CompanyDirectory $companies, DossierWriter $writer): StreamedResponse
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $figures = $this->figures($company->id);
         $lines = ["Situation {$company->name}", 'Préparée pour Filinfo Pilotage. Aucun indicateur n’est estimé.'];
 

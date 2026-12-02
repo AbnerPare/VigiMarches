@@ -23,8 +23,14 @@ class DossierWriter
         $section->addText('Madame, Monsieur,');
         $section->addText($company->name.' présente son dossier pour : '.$title.'.');
 
-        if ($company->slug === 'filinfo') {
-            $section->addText('TVA non applicable.');
+        $tax = trim((string) data_get($company->profile, 'tax_regime', ''));
+
+        if ($tax === '' && $company->slug === 'filinfo') {
+            $tax = 'TVA non applicable';
+        }
+
+        if ($tax !== '') {
+            $section->addText(str_ends_with($tax, '.') ? $tax : $tax.'.');
         }
 
         $section->addText('Offre technique : à rédiger à partir du dossier. Aucune expérience n’est ajoutée.');

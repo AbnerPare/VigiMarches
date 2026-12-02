@@ -19,7 +19,7 @@ class RevueController extends Controller
 {
     public function index(CompanyDirectory $companies): View
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $today = $this->today();
 
         return view('revue.index', [
@@ -50,7 +50,7 @@ class RevueController extends Controller
 
     public function prepare(CompanyDirectory $companies, RelevanceScorer $scorer, ReviewWriter $writer): RedirectResponse
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
 
         foreach (Notice::query()->orderBy('id')->get() as $notice) {
             $scorer->propose($notice, $company);
@@ -59,14 +59,14 @@ class RevueController extends Controller
         $review = $writer->write($company, $this->today());
         $message = $review->status === 'validee'
             ? 'La revue du jour est déjà validée.'
-            : 'La revue du jour est prête : '.$review->notice_count.' avis.';
+            : 'La revue est prête : '.$review->notice_count.' avis.';
 
         return redirect('/revue')->with('status', $message);
     }
 
     public function validateReview(CompanyDirectory $companies): RedirectResponse
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $review = Review::query()
             ->where('company_id', $company->id)
             ->whereDate('review_on', $this->today()->toDateString())
@@ -86,7 +86,7 @@ class RevueController extends Controller
 
     public function download(CompanyDirectory $companies): StreamedResponse
     {
-        $company = $companies->filinfo();
+        $company = $companies->current();
         $review = Review::query()
             ->where('company_id', $company->id)
             ->whereDate('review_on', $this->today()->toDateString())

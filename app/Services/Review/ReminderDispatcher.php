@@ -25,7 +25,7 @@ class ReminderDispatcher
 
         $recipients = User::query()
             ->where('company_id', $company->id)
-            ->whereIn('role', [UserRole::Responsable, UserRole::Administrateur])
+            ->whereIn('role', [UserRole::Responsable->value, UserRole::Administrateur->value])
             ->pluck('email')
             ->filter()
             ->values();

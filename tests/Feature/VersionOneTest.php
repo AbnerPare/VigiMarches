@@ -10,11 +10,13 @@ use App\Models\Qualification;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ActsAsAdministrator;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class VersionOneTest extends TestCase
 {
+    use ActsAsAdministrator;
     use RefreshDatabase;
 
     public function test_a_matching_notice_is_proposed_then_kept_in_the_daily_review(): void
@@ -55,6 +57,25 @@ class VersionOneTest extends TestCase
 
         $this->post('/revue/valider')->assertRedirect('/revue');
         $this->assertSame('validee', $review->fresh()->status);
+
+        $company = Company::query()->where('slug', 'filinfo')->first();
+        $company->forceFill([
+            'profile' => array_merge($company->profile ?? [], [
+                'regions' => ['Ouagadougou'],
+                'amount_min' => 1000000,
+                'amount_max' => 5000000,
+            ]),
+        ])->save();
+        $priced = Notice::query()->create([
+            'fingerprint' => 'ref:MONTANT',
+            'kind' => 'avis',
+            'object' => 'Campagne de communication à Ouagadougou',
+            'details' => ['estimated_amount' => '12 000 000'],
+        ]);
+        $scored = app(\App\Services\Qualification\RelevanceScorer::class)->propose($priced, $company->fresh());
+        $this->assertStringContainsString('Ouagadougou', $scored->justification);
+        $this->assertStringContainsString('en dehors de la fourchette du profil', $scored->justification);
+        $this->assertNull($scored->opportunity);
     }
 
     public function test_a_retained_notice_gets_a_reminder_ten_days_before_the_deadline(): void

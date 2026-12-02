@@ -14,12 +14,14 @@ use App\Models\VaultItem;
 use App\Models\VaultReminder;
 use App\Models\WorkTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ActsAsAdministrator;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
 
 class LaterVersionsTest extends TestCase
 {
+    use ActsAsAdministrator;
     use RefreshDatabase;
 
     public function test_two_companies_cannot_both_answer_without_direction(): void
@@ -71,6 +73,9 @@ class LaterVersionsTest extends TestCase
         $this->assertStringContainsString('TVA non applicable', $xml);
         $this->assertStringNotContainsString('FCFA', $xml);
         $this->assertStringContainsString('Aucune expérience', $xml);
+
+        $this->post('/reponses/'.$response->id.'/valider')->assertRedirect('/reponses');
+        $this->assertSame('proposee', $response->fresh()->status);
     }
 
     public function test_the_retroplan_uses_the_written_deadline(): void

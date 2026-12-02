@@ -133,14 +133,14 @@ class NoticeStore
                 NoticeSighting::query()
                     ->where('notice_id', $notice->id)
                     ->where('source_id', '!=', $source->id)
-                    ->update(['discrepancy' => 'Le texte de cette source diffère de la fiche retenue.']);
+                    ->update(['discrepancy' => 'Cette source diffère de la fiche retenue.']);
             }
 
             return null;
         }
 
         if ($notice->object !== '' && $incoming->object !== '' && $notice->object !== $incoming->object) {
-            return 'Le texte de cette source diffère de la fiche retenue.';
+            return 'Cette source diffère de la fiche retenue.';
         }
 
         return null;

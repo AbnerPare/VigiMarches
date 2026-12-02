@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Qualification;
 
 use App\Models\Company;
@@ -19,14 +21,26 @@ class RelevanceScorer
             return $existing;
         }
 
-        $keywords = $this->lines($company->profile['keywords'] ?? []);
-        $found = $this->found($notice, $keywords);
-        $score = $keywords === [] ? null : min(100, count($found) * 25);
-        $justification = match (true) {
-            $keywords === [] => 'Le profil de l’entreprise ne contient aucun mot-clé.',
-            $found === [] => 'Aucun mot du profil n’est écrit dans l’avis.',
-            default => 'Mots du profil écrits dans l’avis : '.implode(', ', $found).'.',
+        $profile = is_array($company->profile) ? $company->profile : [];
+        $lines = $this->profileLines($profile);
+        $found = $this->found($notice, $lines);
+        $amount = $this->amountNote($notice, $profile);
+
+        $score = match (true) {
+            $lines === [] => null,
+            $found === [] => 0,
+            default => min(100, count($found) * 20 + ($amount['inside'] ? 20 : 0)),
         };
+
+        $justification = match (true) {
+            $lines === [] => 'Le profil de l’entreprise n’a aucune ligne.',
+            $found === [] => 'Aucune ligne du profil n’est écrite dans l’avis.',
+            default => 'Lignes du profil écrites dans l’avis : '.implode(', ', $found).'.',
+        };
+
+        if ($amount['text'] !== null) {
+            $justification .= ' '.$amount['text'];
+        }
 
         return Qualification::query()->updateOrCreate(
             ['company_id' => $company->id, 'notice_id' => $notice->id],
@@ -40,10 +54,27 @@ class RelevanceScorer
     }
 
     /**
-     * @param  list<string>  $keywords
+     * @param  array<string, mixed>  $profile
      * @return list<string>
      */
-    private function found(Notice $notice, array $keywords): array
+    private function profileLines(array $profile): array
+    {
+        $lines = [];
+
+        foreach (['domains', 'keywords', 'regions', 'approvals'] as $key) {
+            foreach ($this->lines($profile[$key] ?? []) as $line) {
+                $lines[$this->fold($line)] ??= $line;
+            }
+        }
+
+        return array_values($lines);
+    }
+
+    /**
+     * @param  list<string>  $lines
+     * @return list<string>
+     */
+    private function found(Notice $notice, array $lines): array
     {
         $haystack = $this->fold(implode(' ', array_filter([
             $notice->object,
@@ -56,17 +87,70 @@ class RelevanceScorer
 
         $found = [];
 
-        foreach ($keywords as $keyword) {
-            $needle = $this->fold($keyword);
+        foreach ($lines as $line) {
+            $needle = $this->fold($line);
 
-            if (mb_strlen($needle) < 3 || ! str_contains($haystack, $needle)) {
+            if (mb_strlen($needle) < 3 || ! $this->containsTerm($haystack, $needle)) {
                 continue;
             }
 
-            $found[] = $keyword;
+            $found[] = $line;
         }
 
         return $found;
+    }
+
+    /**
+     * @param  array<string, mixed>  $profile
+     * @return array{inside: bool, text: ?string}
+     */
+    private function amountNote(Notice $notice, array $profile): array
+    {
+        $min = $profile['amount_min'] ?? null;
+        $max = $profile['amount_max'] ?? null;
+
+        if ($min === null && $max === null) {
+            return ['inside' => false, 'text' => null];
+        }
+
+        $amount = $this->amount($notice);
+
+        if ($amount === null) {
+            return ['inside' => false, 'text' => null];
+        }
+
+        $below = $min !== null && $amount < (int) $min;
+        $above = $max !== null && $amount > (int) $max;
+
+        if ($below || $above) {
+            return ['inside' => false, 'text' => 'Le montant prévisionnel est en dehors de la fourchette du profil.'];
+        }
+
+        return ['inside' => true, 'text' => 'Le montant prévisionnel est dans la fourchette du profil.'];
+    }
+
+    private function amount(Notice $notice): ?int
+    {
+        $raw = $notice->details['estimated_amount'] ?? null;
+
+        if (! is_scalar($raw)) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', (string) $raw);
+
+        if ($digits === null || $digits === '') {
+            return null;
+        }
+
+        return (int) $digits;
+    }
+
+    private function containsTerm(string $haystack, string $needle): bool
+    {
+        $pattern = '/(^|[^\p{L}\p{N}])'.preg_quote($needle, '/').'($|[^\p{L}\p{N}])/u';
+
+        return preg_match($pattern, $haystack) === 1;
     }
 
     /**
@@ -83,7 +167,7 @@ class RelevanceScorer
 
     private function fold(string $value): string
     {
-        $value = mb_strtolower($value);
+        $value = mb_strtolower(trim($value));
 
         return strtr($value, [
             'à' => 'a', 'á' => 'a', 'â' => 'a', 'ä' => 'a',

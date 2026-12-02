@@ -1,15 +1,24 @@
 <x-layouts.app>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-sm font-medium capitalize text-zinc-500">{{ $today }}</p>
-            <h1 class="mt-1 text-3xl font-semibold tracking-tight">Accueil</h1>
-            <p class="mt-2 max-w-2xl text-zinc-600">
-                Veille, réponse et suivi des marchés publics. Les avis du jour sont lus sur les sources publiques, puis préparés pour la revue de 5 h.
-            </p>
-        </div>
-        <a href="{{ url('/avis') }}" class="rounded-lg bg-[#143028] px-4 py-2.5 text-sm font-medium text-white">Ouvrir les avis</a>
-    </div>
+    <p class="text-sm font-medium capitalize text-zinc-500">{{ $today }}</p>
+    <x-ui.page-header class="mt-1" heading="{{ __('nav.home') }}">
+        <x-slot:actions>
+            @can('voir')
+                <x-ui.icon-button tooltip="Ouvrir les avis" href="{{ url('/avis') }}">
+                    <x-ui.icon name="document" />
+                </x-ui.icon-button>
+            @endcan
+            @can('relais')
+                <x-ui.icon-button tooltip="Transmettre un avis" href="{{ url('/relais') }}">
+                    <x-ui.icon name="send" />
+                </x-ui.icon-button>
+            @endcan
+        </x-slot:actions>
+    </x-ui.page-header>
+    <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
+        Veille, réponse et suivi des marchés publics. Les avis du jour sont lus sur les sources publiques, puis préparés pour la revue de 5 h.
+    </p>
 
+    @can('voir')
     <section class="mt-8 grid gap-4 sm:grid-cols-3">
         <a href="{{ url('/avis') }}" class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
             <p class="text-sm text-zinc-500">Avis en base</p>
@@ -82,4 +91,5 @@
             <livewire:stack-status />
         </div>
     </section>
+    @endcan
 </x-layouts.app>
