@@ -165,7 +165,7 @@ class LaterVersionsTest extends TestCase
         $this->get('/concurrents')
             ->assertOk()
             ->assertSee('Pas assez de résultats publiés pour conclure.')
-            ->assertSee('Aucune niche n’est proposée.');
+            ->assertSee('Les marchés peu concurrentiels');
     }
 
     public function test_vault_reminders_are_created_once(): void

@@ -5,6 +5,7 @@ namespace App\Services\Review;
 use App\Models\Company;
 use App\Models\Qualification;
 use App\Models\Review;
+use App\Services\Opportunities\OpportunityReader;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpWord\IOFactory;
@@ -12,6 +13,8 @@ use PhpOffice\PhpWord\PhpWord;
 
 class ReviewWriter
 {
+    public function __construct(private OpportunityReader $opportunities) {}
+
     public function write(Company $company, Carbon $day): Review
     {
         $date = $day->toDateString();
@@ -55,12 +58,26 @@ class ReviewWriter
             $section->addText($notice->object, ['bold' => true]);
             $section->addText('Décision : '.$this->decision($qualification->status).($qualification->score === null ? '' : ' — note proposée '.$qualification->score));
             $section->addText($qualification->justification);
-            $section->addText('Note d’opportunité : historique de concurrence indisponible.');
+            $section->addText($qualification->opportunity === null
+                ? 'Note d’opportunité : historique de concurrence indisponible.'
+                : 'Note d’opportunité : '.$qualification->opportunity.'.');
             $section->addText('Autorité : '.($notice->authority ?: 'non écrit'));
             $section->addText('Référence : '.($notice->reference ?: 'non écrit'));
             $section->addText('Date limite : '.($notice->deadline_on?->format('d/m/Y') ?: 'non écrit'));
             $section->addText('Heure limite : '.($notice->details['deadline_time'] ?? 'non écrit'));
             $section->addText('Première action : '.$this->action($notice->requirements));
+        }
+
+        $section->addTextBreak();
+        $section->addText('Suggestions de marchés peu concurrentiels', ['bold' => true]);
+        $suggestions = $this->opportunities->report($company)['suggestions'];
+
+        if ($suggestions === []) {
+            $section->addText('Aucune suggestion : aucun marché peu concurrentiel n’écrit une ligne du profil.');
+        }
+
+        foreach ($suggestions as $suggestion) {
+            $section->addText($suggestion['title'].' — '.$suggestion['basis']);
         }
 
         IOFactory::createWriter($document, 'Word2007')->save(Storage::disk('local')->path($path));

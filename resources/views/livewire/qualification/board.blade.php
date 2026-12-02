@@ -15,7 +15,9 @@
     <p class="mt-3 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
         Chaque avis est noté à partir des lignes écrites dans le profil de {{ $company->name }} : domaines, mots-clés, régions, montants et agréments.
         Un responsable retient la proposition ou l’écarte.
-        La note d’opportunité reste vide tant que l’historique des concurrents n’existe pas.
+        La note d’opportunité reprend la concurrence observée pour le même acheteur ou le même domaine.
+        Elle reste vide tant qu’aucune participation, aucun résultat infructueux et aucune relance ne sont enregistrés.
+        Le détail est dans <a href="{{ url('/opportunites') }}" class="font-medium underline">Opportunités</a>.
     </p>
 
     @if ($status)
@@ -26,7 +28,7 @@
         <x-ui.stat label="Proposé" :value="$proposedCount" />
         <x-ui.stat label="Retenu" :value="$retainedCount" />
         <x-ui.stat label="Écarté" :value="$setAsideCount" />
-        <x-ui.stat :label="__('screens.opportunity')" :value="__('screens.unavailable')" />
+        <x-ui.stat :label="__('screens.opportunity')" :value="$opportunityCount > 0 ? $opportunityCount : __('screens.unavailable')" />
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">

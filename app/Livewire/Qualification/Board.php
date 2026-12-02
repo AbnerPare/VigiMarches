@@ -93,6 +93,7 @@ class Board extends Component
             'proposedCount' => (clone $query)->where('status', 'proposee')->count(),
             'retainedCount' => (clone $query)->where('status', 'retenu')->count(),
             'setAsideCount' => (clone $query)->where('status', 'ecarte')->count(),
+            'opportunityCount' => (clone $query)->whereNotNull('opportunity')->count(),
         ]);
     }
 }

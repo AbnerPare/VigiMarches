@@ -17,6 +17,7 @@ return [
     'conformite' => 'Conformité',
     'abonnes' => 'Abonnés',
     'concurrents' => 'Concurrents',
+    'opportunites' => 'Opportunités',
     'acheteurs' => 'Acheteurs',
     'relais' => 'Relais',
     'comptes' => 'Utilisateurs',

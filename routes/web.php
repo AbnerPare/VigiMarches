@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\IntelligenceController;
+use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\QualificationController;
 use App\Http\Controllers\RelaisController;
@@ -86,6 +87,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/abonnes/alertes/{alert}/valider', [VersionThreeController::class, 'releaseSubscriberAlert'])->middleware('can:abonnes.valider');
 
     Route::get('/concurrents', [VersionFourController::class, 'competitors'])->middleware('can:concurrents.lire');
+    Route::get('/opportunites', [OpportunityController::class, 'index'])->middleware('can:opportunites.lire');
+    Route::get('/opportunites/rapport', [OpportunityController::class, 'download'])->middleware('can:opportunites.lire');
     Route::post('/concurrents', [VersionFourController::class, 'storeParticipation'])->middleware('can:concurrents.ecrire');
     Route::get('/acheteurs', [VersionFourController::class, 'buyers'])->middleware('can:acheteurs.lire');
     Route::post('/acheteurs/synchroniser', [VersionFourController::class, 'syncBuyers'])->middleware('can:acheteurs.ecrire');

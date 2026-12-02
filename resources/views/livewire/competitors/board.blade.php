@@ -7,7 +7,9 @@
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
-        Nombre de candidats non écrit dans les avis lus. {{ __('screens.no_niche') }}
+        Nombre de candidats non écrit dans les avis lus.
+        <a href="{{ url('/opportunites') }}" class="font-medium underline">Les marchés peu concurrentiels</a>
+        sont calculés à partir des participations et des résultats enregistrés.
         Une conclusion n’apparaît qu’à partir de trois participations enregistrées.
     </p>
     @if ($status)
