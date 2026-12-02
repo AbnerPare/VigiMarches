@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/conformite', [VersionFourController::class, 'compliance'])->middleware('can:conformite.lire');
     Route::post('/conformite', [VersionFourController::class, 'storeAppeal'])->middleware('can:conformite.valider');
     Route::get('/conformite/{appeal}/document', [VersionFourController::class, 'downloadAppeal'])->middleware('can:conformite.lire');
-    Route::get('/avis', [NoticeController::class, 'index'])->middleware('can:avis.lire');
+    Route::get('/avis', [NoticeController::class, 'index'])->middleware('can:avis.lire')->name('notices');
     Route::post('/avis/collecte', [NoticeController::class, 'collect'])->middleware('can:avis.ecrire');
     Route::post('/avis/sources', [NoticeController::class, 'store'])->middleware('can:avis.ecrire');
 });

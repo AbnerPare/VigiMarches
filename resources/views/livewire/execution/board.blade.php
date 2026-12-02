@@ -1,7 +1,7 @@
 <div x-data="{ formOpen: false }">
     <x-ui.page-header heading="{{ __('nav.execution') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_a_step') }}" x-on:click="formOpen = true">
+            <x-ui.icon-button tooltip="{{ __('screens.save_a_step') }}" wire:click="create">
                 <x-ui.icon name="plus" />
             </x-ui.icon-button>
         </x-slot:actions>
@@ -10,7 +10,27 @@
     @if ($status)
         <p class="mt-4 rounded-lg bg-white px-4 py-3 text-sm text-gray-800 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-gray-200 dark:ring-white/10">{{ $status }}</p>
     @endif
-    <x-alpine-form :title="__('screens.save_a_step')">
+    @if ($drawer)
+        <x-ui.drawer :title="$editingId ? __('screens.edit') : __('screens.save_a_step')" :subtitle="$title" close="$wire.closeDrawer()" save="save" save-key="execution" :panels="1 + count($linked)">
+            <x-slot:linked>
+                @if (in_array('outcome', $linked, true) && $linkedOutcome)
+                    <x-ui.drawer-panel :title="__('screens.save_an_outcome')" :subtitle="$linkedOutcome->object" close="closeLinked('outcome')" :href="url('/resultats?resultat='.$linkedOutcome->id)">
+                        <p class="text-sm">{{ $linkedOutcome->result ?: __('ui.not_written') }}</p>
+                        <p class="mt-2 text-sm text-gray-500">{{ $linkedOutcome->winner_name ?: __('ui.not_written') }}</p>
+                    </x-ui.drawer-panel>
+                @endif
+            </x-slot:linked>
+            <x-slot:rail>
+                @if ($linkedOutcome)
+                    <x-ui.drawer-rail-button icon="document" :label="__('screens.save_an_outcome')" :active="in_array('outcome', $linked, true)" wire:click="toggleLinked('outcome')" />
+                @endif
+                @if ($editingId)
+                    @can('execution.supprimer')
+                        <x-ui.drawer-rail-divider />
+                        <x-ui.drawer-rail-button icon="trash" tone="danger" :label="__('confirm.delete')" wire:click="delete({{ $editingId }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}" />
+                    @endcan
+                @endif
+            </x-slot:rail>
         <form id="execution-form" class="grid gap-4" wire:submit="save">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Résultat attribué
                 <select class="js-select2 mt-1 block w-full" wire:model="outcomeId">
@@ -37,7 +57,8 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Note <textarea class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" rows="2" wire:model="note"></textarea></label>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Fait le <input class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" type="date" wire:model="doneOn"></label>
         </form>
-    </x-alpine-form>
+        </x-ui.drawer>
+    @endif
     <x-alpine-filter class="mt-6">
         <x-slot:filter>
             <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" x-on:change="state = $event.target.value">
@@ -53,7 +74,7 @@
         <ul class="space-y-2 text-sm">
             @forelse ($events as $event)
                 <li class="rounded border border-zinc-200 bg-white px-4 py-3" wire:key="event-{{ $event->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $event->kind }}')">
-                    <div class="font-medium">{{ $event->title }}</div>
+                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $event->id }})">{{ $event->title }}</button>
                     <div class="mt-1 text-zinc-600">{{ $event->kind }} {{ $event->note }}</div>
                 </li>
             @empty

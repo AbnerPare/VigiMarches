@@ -72,6 +72,9 @@
                 </main>
             </div>
         </div>
+        @auth
+            <livewire:drawers.shell />
+        @endauth
         <x-ui.confirm-modal />
         <script src="{{ asset('js/jquery-3.7.1.min.js') }}"></script>
         <script src="{{ asset('js/select2.min.js') }}"></script>

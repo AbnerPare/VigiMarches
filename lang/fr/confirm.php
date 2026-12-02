@@ -13,4 +13,5 @@ return [
     'delete_group_message' => 'Le groupe « :name » sera supprimé définitivement. Cette action est irréversible.',
     'discard_title' => 'Modifications non enregistrées',
     'discard_label' => 'Fermer sans enregistrer',
+    'delete_named' => '« :name » sera supprimé définitivement. Cette action est irréversible.',
 ];

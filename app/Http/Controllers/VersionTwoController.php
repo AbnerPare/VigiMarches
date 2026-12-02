@@ -60,22 +60,29 @@ class VersionTwoController extends Controller
         $blocked = $data['choice'] === 'repondre'
             ? Rules::blockReason($others, $request->boolean('direction'))
             : null;
+        $attributes = [
+            'notice_id' => $data['notice_id'],
+            'interest' => $data['interest'] ?? null,
+            'capacity' => $data['capacity'] ?? null,
+            'pieces_note' => $data['pieces_note'] ?? null,
+            'partners' => $data['partners'] ?? null,
+            'risks' => $data['risks'] ?? null,
+            'choice' => $blocked === null ? $data['choice'] : 'bloque',
+            'motive' => $data['motive'],
+            'author_name' => $data['author_name'],
+            'decided_at' => now(),
+            'blocked_reason' => $blocked,
+        ];
+        $decisionId = $request->integer('decision_id');
 
-        Decision::query()->updateOrCreate(
-            ['company_id' => $company->id, 'notice_id' => $data['notice_id']],
-            [
-                'interest' => $data['interest'] ?? null,
-                'capacity' => $data['capacity'] ?? null,
-                'pieces_note' => $data['pieces_note'] ?? null,
-                'partners' => $data['partners'] ?? null,
-                'risks' => $data['risks'] ?? null,
-                'choice' => $blocked === null ? $data['choice'] : 'bloque',
-                'motive' => $data['motive'],
-                'author_name' => $data['author_name'],
-                'decided_at' => now(),
-                'blocked_reason' => $blocked,
-            ],
-        );
+        if ($decisionId > 0) {
+            Decision::query()->where('company_id', $company->id)->findOrFail($decisionId)->fill($attributes)->save();
+        } else {
+            Decision::query()->updateOrCreate(
+                ['company_id' => $company->id, 'notice_id' => $data['notice_id']],
+                $attributes,
+            );
+        }
 
         return redirect('/decision')->with(
             'status',
@@ -107,18 +114,27 @@ class VersionTwoController extends Controller
             'file' => ['nullable', 'file', 'max:15360'],
         ]);
 
+        $company = $companies->current();
+        $item = $request->integer('item_id') > 0
+            ? VaultItem::query()->where('company_id', $company->id)->findOrFail($request->integer('item_id'))
+            : new VaultItem(['company_id' => $company->id]);
         $path = $request->file('file')?->store('coffre', 'local');
-        VaultItem::query()->create([
-            'company_id' => $companies->current()->id,
+
+        $item->fill([
             'kind' => $data['kind'],
             'label' => $data['label'],
             'detail' => $data['detail'] ?? null,
             'amount' => $data['kind'] === 'tarif' ? ($data['amount'] ?? null) : null,
             'expires_on' => $data['expires_on'] ?? null,
-            'file_path' => $path,
         ]);
 
-        return redirect('/coffre')->with('status', 'L’élément est dans le coffre.');
+        if ($path !== null) {
+            $item->file_path = $path;
+        }
+
+        $item->save();
+
+        return redirect('/coffre')->with('status', $item->wasRecentlyCreated ? 'L’élément est dans le coffre.' : 'L’élément est enregistré.');
     }
 
     public function downloadVault(VaultItem $item, CompanyDirectory $companies): StreamedResponse
@@ -184,15 +200,22 @@ class VersionTwoController extends Controller
             $items->where('kind', 'cv')->pluck('label')->all(),
         );
 
-        BidResponse::query()->create([
-            'company_id' => $company->id,
+        $payload = [
             'notice_id' => $data['notice_id'] ?? null,
             'title' => $data['title'],
             'source_text' => $text === '' ? null : $text,
             'document_path' => $path,
             'gaps' => $gaps,
             'status' => 'proposee',
-        ]);
+            'validated_at' => null,
+        ];
+        $responseId = $request->integer('response_id');
+
+        if ($responseId > 0) {
+            BidResponse::query()->where('company_id', $company->id)->findOrFail($responseId)->fill($payload)->save();
+        } else {
+            BidResponse::query()->create(['company_id' => $company->id, ...$payload]);
+        }
 
         return redirect('/reponses')->with('status', 'La réponse est prête à relire. Les manques sont signalés.');
     }
@@ -312,13 +335,22 @@ class VersionTwoController extends Controller
             'body' => ['nullable', 'string', 'max:20000'],
         ]);
 
-        Regulation::query()->create([
-            ...$data,
-            'company_id' => $companies->current()->id,
-            'status' => 'proposee',
-        ]);
+        $company = $companies->current();
+        $regulationId = $request->integer('regulation_id');
+        $regulation = $regulationId > 0
+            ? Regulation::query()->where('company_id', $company->id)->findOrFail($regulationId)
+            : new Regulation(['company_id' => $company->id, 'status' => 'proposee']);
+        $regulation->fill($data);
 
-        return redirect('/reglementation')->with('status', 'Le texte est enregistré. Il ne s’applique qu’après validation.');
+        if (! $regulation->exists) {
+            $regulation->status = 'proposee';
+        }
+
+        $regulation->save();
+
+        return redirect('/reglementation')->with('status', $regulation->wasRecentlyCreated
+            ? 'Le texte est enregistré. Il ne s’applique qu’après validation.'
+            : 'Le texte est enregistré.');
     }
 
     public function validateRegulation(Regulation $regulation): RedirectResponse

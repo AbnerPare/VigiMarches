@@ -175,6 +175,6 @@ class CollectSourcesTest extends TestCase
             ['kind' => 'remettre', 'label' => 'Une copie du Registre de commerce et de crédit mobilier'],
         ], $notice->requirements);
 
-        $this->get('/avis')->assertOk()->assertSee('Une lettre de demande d\'inscription adressée au responsable');
+        $this->get('/avis?avis='.$notice->id)->assertOk()->assertSee('Une lettre de demande d\'inscription adressée au responsable');
     }
 }

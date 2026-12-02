@@ -6,8 +6,10 @@ namespace App\Livewire\Execution;
 
 use App\Http\Controllers\VersionThreeController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\ContractEvent;
 use App\Models\Outcome;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -16,6 +18,9 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithRecordDrawer;
+
+    public ?int $editingId = null;
 
     public string|int|null $outcomeId = null;
 
@@ -31,9 +36,44 @@ class Board extends Component
 
     public ?string $doneOn = null;
 
+    public function mount(): void
+    {
+        $this->openFromQuery('etape', fn (int $id) => ContractEvent::query()->whereKey($id)->exists() ? $this->edit($id) : null);
+    }
+
+    public function create(): void
+    {
+        Gate::authorize('execution.ecrire');
+        $this->reset('editingId', 'outcomeId', 'title', 'dueOn', 'amount', 'note', 'doneOn', 'linked', 'related');
+        $this->kind = 'contrat';
+        $this->resetValidation();
+        $this->drawer = true;
+        $this->status = null;
+    }
+
+    public function edit(int $eventId): void
+    {
+        Gate::authorize('execution.ecrire');
+        $event = ContractEvent::query()->findOrFail($eventId);
+        $this->editingId = $event->id;
+        $this->outcomeId = $event->outcome_id;
+        $this->title = $event->title;
+        $this->kind = $event->kind;
+        $this->dueOn = $event->due_on?->toDateString();
+        $this->amount = $event->amount;
+        $this->note = (string) $event->note;
+        $this->doneOn = $event->done_on?->toDateString();
+        $this->linked = [];
+        $this->related = null;
+        $this->resetValidation();
+        $this->drawer = true;
+        $this->status = null;
+    }
+
     public function save(): void
     {
         $this->run(VersionThreeController::class, 'storeEvent', [
+            'event_id' => $this->editingId,
             'outcome_id' => $this->outcomeId,
             'title' => $this->title,
             'kind' => $this->kind,
@@ -43,8 +83,21 @@ class Board extends Component
             'done_on' => $this->doneOn,
         ]);
 
-        $this->reset('outcomeId', 'title', 'dueOn', 'amount', 'note', 'doneOn');
-        $this->kind = 'contrat';
+        if ($this->editingId === null) {
+            $this->editingId = ContractEvent::query()->latest('id')->value('id');
+        }
+    }
+
+    public function delete(int $eventId): void
+    {
+        Gate::authorize('execution.supprimer');
+        ContractEvent::query()->whereKey($eventId)->delete();
+        $this->status = 'L’étape est supprimée.';
+
+        if ($this->editingId === $eventId) {
+            $this->editingId = null;
+            $this->closeDrawer();
+        }
     }
 
     public function render(): View
@@ -52,6 +105,7 @@ class Board extends Component
         return view('livewire.execution.board', [
             'events' => ContractEvent::query()->latest('id')->paginate(15, pageName: 'etapes'),
             'outcomes' => Outcome::query()->where('result', 'attribue')->latest('id')->get(),
+            'linkedOutcome' => $this->outcomeId ? Outcome::query()->find($this->outcomeId) : null,
         ]);
     }
 }
