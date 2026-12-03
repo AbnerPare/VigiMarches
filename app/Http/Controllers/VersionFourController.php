@@ -47,7 +47,7 @@ class VersionFourController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:180'],
             'authority' => ['nullable', 'string', 'max:180'],
-            'object' => ['required', 'string', 'max:180'],
+            'object' => [$request->filled('competitor_id') && ! $request->filled('participation_id') ? 'nullable' : 'required', 'string', 'max:180'],
             'lot' => ['nullable', 'string', 'max:80'],
             'forecast_amount' => ['nullable', 'integer', 'min:0'],
             'read_amount' => ['nullable', 'integer', 'min:0'],
@@ -59,8 +59,18 @@ class VersionFourController extends Controller
             'source_note' => ['nullable', 'string', 'max:180'],
         ]);
 
-        $competitor = Competitor::query()->firstOrCreate(['name' => $data['name']]);
-        Participation::query()->create([
+        $participationId = $request->integer('participation_id');
+        $competitor = $request->integer('competitor_id') > 0
+            ? Competitor::query()->findOrFail($request->integer('competitor_id'))
+            : Competitor::query()->firstOrCreate(['name' => $data['name']]);
+        $competitor->name = $data['name'];
+        $competitor->save();
+
+        if ($participationId === 0 && trim((string) ($data['object'] ?? '')) === '') {
+            return redirect('/concurrents')->with('status', 'Le concurrent est enregistré.');
+        }
+
+        $row = [
             'competitor_id' => $competitor->id,
             'authority' => $data['authority'] ?? null,
             'object' => $data['object'],
@@ -73,7 +83,13 @@ class VersionFourController extends Controller
             'motive' => $data['motive'] ?? null,
             'grouping' => $data['grouping'] ?? null,
             'source_note' => $data['source_note'] ?? null,
-        ]);
+        ];
+
+        if ($participationId > 0) {
+            Participation::query()->where('competitor_id', $competitor->id)->findOrFail($participationId)->fill($row)->save();
+        } else {
+            Participation::query()->create($row);
+        }
 
         return redirect('/concurrents')->with('status', 'La participation publiée est enregistrée.');
     }
@@ -140,14 +156,16 @@ class VersionFourController extends Controller
             'source' => ['nullable', 'string', 'max:180'],
         ]);
         $company = $companies->current();
+        $appealId = $request->integer('appeal_id');
+        $appeal = $appealId > 0
+            ? Appeal::query()->where('company_id', $company->id)->findOrFail($appealId)
+            : new Appeal(['company_id' => $company->id, 'status' => 'interne']);
         $path = $writer->appeal($company, $data['title'], $data['article'] ?? null, $data['proof'] ?? null, $data['source'] ?? null);
-
-        Appeal::query()->create([
+        $appeal->fill([
             ...$data,
-            'company_id' => $company->id,
             'document_path' => $path,
-            'status' => 'interne',
-        ]);
+            'status' => $appeal->status ?: 'interne',
+        ])->save();
 
         return redirect('/conformite')->with('status', 'Le projet de recours est interne. Il n’est pas déposé.');
     }

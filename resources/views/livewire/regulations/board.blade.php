@@ -1,7 +1,7 @@
 <div x-data="{ formOpen: false }">
     <x-ui.page-header heading="{{ __('screens.regulatory') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_a_text') }}" x-on:click="formOpen = true">
+            <x-ui.icon-button tooltip="{{ __('screens.save_a_text') }}" wire:click="create">
                 <x-ui.icon name="plus" />
             </x-ui.icon-button>
         </x-slot:actions>
@@ -10,7 +10,19 @@
     @if ($status)
         <p class="mt-4 rounded-lg bg-white px-4 py-3 text-sm text-gray-800 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-gray-200 dark:ring-white/10">{{ $status }}</p>
     @endif
-    <x-alpine-form :title="__('screens.save_a_text')">
+    @if ($drawer)
+        <x-ui.drawer :title="$editingId ? __('screens.edit') : __('screens.save_a_text')" :subtitle="$title" close="$wire.closeDrawer()" save="save" save-key="textes">
+            <x-slot:rail>
+                @if ($editingId)
+                    @can('textes.valider')
+                        <x-ui.drawer-rail-button icon="check" :label="__('screens.validate_rule')" wire:click="validateRegulation({{ $editingId }})" />
+                    @endcan
+                    @can('textes.supprimer')
+                        <x-ui.drawer-rail-divider />
+                        <x-ui.drawer-rail-button icon="trash" tone="danger" :label="__('confirm.delete')" wire:click="delete({{ $editingId }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}" />
+                    @endcan
+                @endif
+            </x-slot:rail>
         <form id="regulation-form" class="grid gap-4" wire:submit="save">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Titre <input class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="title" required></label>
             @error('title') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
@@ -20,7 +32,8 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Obligations lues <textarea class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" rows="2" wire:model="obligations"></textarea></label>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Texte <textarea class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" rows="4" wire:model="body"></textarea></label>
         </form>
-    </x-alpine-form>
+        </x-ui.drawer>
+    @endif
     <x-alpine-filter class="mt-6">
         <x-slot:filter>
             <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" x-on:change="state = $event.target.value">
@@ -39,7 +52,7 @@
                             </x-ui.icon-button>
                         </div>
                     @endif
-                    <div class="font-medium">{{ $text->title }} — {{ $text->status === 'validee' ? 'Validée' : 'Proposée' }}</div>
+                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $text->id }})">{{ $text->title }} — {{ $text->status === 'validee' ? 'Validée' : 'Proposée' }}</button>
                     <div class="mt-1 text-zinc-600">{{ $text->summary ?: 'Résumé non écrit.' }}</div>
                 </li>
             @empty

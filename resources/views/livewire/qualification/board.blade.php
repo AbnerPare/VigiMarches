@@ -2,15 +2,10 @@
     <x-ui.page-header heading="{{ __('nav.qualification') }}" :badge="__('ui.files_count', ['count' => $recordCount])">
         <x-slot:actions>
             @can('qualification.ecrire')
-                <span x-show="section === 'profile'" x-cloak class="inline-flex">
-                    <x-ui.icon-button type="submit" form="profile-form" tooltip="{{ __('screens.save_profile') }}" wire:loading.attr="disabled" wire:target="saveProfile">
-                        <x-ui.icon name="check" />
-                    </x-ui.icon-button>
-                </span>
                 <x-ui.icon-button tooltip="{{ __('screens.score_notices') }}" wire:click="propose" wire:loading.attr="disabled" wire:target="propose">
                     <x-ui.icon name="spark" />
                 </x-ui.icon-button>
-                <x-ui.icon-button tooltip="{{ __('screens.company_profile') }}" x-on:click="section = 'profile'" x-bind:class="section === 'profile' ? 'bg-gray-100 text-gray-900 dark:bg-white/10 dark:text-white' : ''">
+                <x-ui.icon-button tooltip="{{ __('screens.company_profile') }}" wire:click="openProfile">
                     <x-ui.icon name="pencil" />
                 </x-ui.icon-button>
             @endcan
@@ -20,7 +15,9 @@
     <p class="mt-3 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
         Chaque avis est noté à partir des lignes écrites dans le profil de {{ $company->name }} : domaines, mots-clés, régions, montants et agréments.
         Un responsable retient la proposition ou l’écarte.
-        La note d’opportunité reste vide tant que l’historique des concurrents n’existe pas.
+        La note d’opportunité reprend la concurrence observée pour le même acheteur ou le même domaine.
+        Elle reste vide tant qu’aucune participation, aucun résultat infructueux et aucune relance ne sont enregistrés.
+        Le détail est dans <a href="{{ url('/opportunites') }}" class="font-medium underline">Opportunités</a>.
     </p>
 
     @if ($status)
@@ -31,13 +28,13 @@
         <x-ui.stat label="Proposé" :value="$proposedCount" />
         <x-ui.stat label="Retenu" :value="$retainedCount" />
         <x-ui.stat label="Écarté" :value="$setAsideCount" />
-        <x-ui.stat :label="__('screens.opportunity')" :value="__('screens.unavailable')" />
+        <x-ui.stat :label="__('screens.opportunity')" :value="$opportunityCount > 0 ? $opportunityCount : __('screens.unavailable')" />
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex rounded-lg bg-white p-1 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" role="tablist">
             <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'scores'" :class="section === 'scores' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'scores'">Notes</button>
-            <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'profile'" :class="section === 'profile' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'profile'">Profil</button>
+            <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" wire:click="openProfile">Profil</button>
         </div>
         <div class="list-filter-row" x-show="section === 'scores'" x-cloak>
             <label class="list-filter-row__select">
@@ -72,7 +69,9 @@
                     @forelse ($qualifications as $qualification)
                         <tr class="align-top" wire:key="qualification-{{ $qualification->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!decision || decision === '{{ $qualification->status }}')">
                             <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">{{ $qualification->notice->object }}</div>
+                                <div class="font-medium text-gray-950 dark:text-white">
+                                    <button type="button" class="text-left font-medium hover:underline" wire:click="showNotice({{ $qualification->notice_id }})">{{ $qualification->notice->object }}</button>
+                                </div>
                                 <div class="mt-1 text-gray-500">{{ $qualification->justification }}</div>
                             </td>
                             <td class="px-3 py-3">{{ $qualification->score === null ? 'Profil vide' : $qualification->score }}</td>
@@ -113,32 +112,51 @@
     </x-ui.panel>
 
     @can('qualification.ecrire')
-        <x-ui.panel class="mt-4" title="{{ __('screens.company_profile') }}" x-show="section === 'profile'" x-cloak>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Une ligne par domaine, mot-clé, région ou agrément. Un montant vide reste vide.</p>
-            <form id="profile-form" class="mt-4 grid max-w-3xl gap-3" wire:submit="saveProfile">
-                <x-ui.field label="Domaines, un par ligne">
-                    <textarea class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="domains" rows="4"></textarea>
-                </x-ui.field>
-                <x-ui.field label="Mots-clés, un par ligne">
-                    <textarea class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="keywords" rows="5"></textarea>
-                </x-ui.field>
-                <x-ui.field label="Régions, une par ligne">
-                    <textarea class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="regions" rows="3"></textarea>
-                </x-ui.field>
-                <x-ui.field label="Agréments détenus, un par ligne">
-                    <textarea class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="approvals" rows="3"></textarea>
-                </x-ui.field>
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <x-ui.field label="Montant minimum">
-                        <x-ui.input type="number" min="0" wire:model="amountMin" />
+        @if ($drawer)
+            @php $showCompany = in_array('company', $linked, true); @endphp
+            <x-ui.drawer
+                wire:key="profile-drawer"
+                :title="__('screens.company_profile')"
+                :subtitle="$company->name"
+                close="$wire.closeDrawer()"
+                save="saveProfile"
+                save-key="qualification"
+                :panels="1 + ($showCompany ? 1 : 0)"
+            >
+                <x-slot:linked>
+                    @if ($showCompany)
+                        <livewire:drawers.company-panel :company-id="$company->id" wire:key="profile-company-{{ $company->id }}" />
+                    @endif
+                </x-slot:linked>
+                <x-slot:rail>
+                    <x-ui.drawer-rail-button icon="building-office" :label="__('drawer.company')" :active="$showCompany" wire:click="toggleLinked('company')" />
+                </x-slot:rail>
+                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Une ligne par domaine, mot-clé, région ou agrément. Un montant vide reste vide.</p>
+                <form id="profile-form" class="grid gap-4" wire:submit="saveProfile">
+                    <x-ui.field label="Domaines, un par ligne">
+                        <x-ui.textarea rows="4" wire:model="domains" />
                     </x-ui.field>
-                    <x-ui.field label="Montant maximum">
-                        <x-ui.input type="number" min="0" wire:model="amountMax" />
+                    <x-ui.field label="Mots-clés, un par ligne">
+                        <x-ui.textarea rows="5" wire:model="keywords" />
                     </x-ui.field>
-                </div>
-                @error('amount_min') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
-                @error('amount_max') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
-            </form>
-        </x-ui.panel>
+                    <x-ui.field label="Régions, une par ligne">
+                        <x-ui.textarea rows="3" wire:model="regions" />
+                    </x-ui.field>
+                    <x-ui.field label="Agréments détenus, un par ligne">
+                        <x-ui.textarea rows="3" wire:model="approvals" />
+                    </x-ui.field>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <x-ui.field label="Montant minimum">
+                            <x-ui.input type="number" min="0" wire:model="amountMin" />
+                        </x-ui.field>
+                        <x-ui.field label="Montant maximum">
+                            <x-ui.input type="number" min="0" wire:model="amountMax" />
+                        </x-ui.field>
+                    </div>
+                    @error('amount_min') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
+                    @error('amount_max') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
+                </form>
+            </x-ui.drawer>
+        @endif
     @endcan
 </div>

@@ -37,7 +37,8 @@ class LivewirePagesTest extends TestCase
         $this->get('/reponses')->assertOk()->assertSee('Préparer une réponse')->assertSee('bloque la validation')->assertSee('js-select2', false);
         $this->get('/travail')->assertOk()->assertSee('15 jours')->assertSee('décision de répondre')->assertSee('js-select2', false);
         $this->get('/parametres')->assertOk()->assertSee('Groupes')->assertSee('Administrateur')->assertSee('Lire');
-        $this->get('/concurrents')->assertOk()->assertSee('Aucune niche n’est proposée.');
+        $this->get('/concurrents')->assertOk()->assertSee('Les marchés peu concurrentiels');
+        $this->get('/opportunites')->assertOk()->assertSee('Aucun marché à faible concurrence')->assertSee('non calculé');
         $this->get('/')->assertOk()
             ->assertSee('x-on:click="open = ! open"', false)
             ->assertSee('headerOrganizationSelector', false)

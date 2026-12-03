@@ -44,11 +44,15 @@ class VersionThreeController extends Controller
             'source_text' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        Outcome::query()->create([
+        $company = $companies->current();
+        $outcomeId = $request->integer('outcome_id');
+        $outcome = $outcomeId > 0
+            ? Outcome::query()->where('company_id', $company->id)->findOrFail($outcomeId)
+            : new Outcome(['company_id' => $company->id]);
+        $outcome->fill([
             ...$data,
-            'company_id' => $companies->current()->id,
             'appeal_on' => Rules::appealDate($data['published_on'] ?? null, (string) ($data['source_text'] ?? '')),
-        ]);
+        ])->save();
 
         return redirect('/resultats')->with('status', 'Le résultat est enregistré. Le délai de recours n’est calculé que s’il est écrit.');
     }
@@ -77,10 +81,12 @@ class VersionThreeController extends Controller
             $data['note'] = trim(($data['note'] ?? '').' TVA non applicable.');
         }
 
-        ContractEvent::query()->create([
-            ...$data,
-            'company_id' => $companies->current()->id,
-        ]);
+        $company = $companies->current();
+        $eventId = $request->integer('event_id');
+        $event = $eventId > 0
+            ? ContractEvent::query()->where('company_id', $company->id)->findOrFail($eventId)
+            : new ContractEvent(['company_id' => $company->id]);
+        $event->fill($data)->save();
 
         return redirect('/execution')->with('status', 'L’étape d’exécution est enregistrée.');
     }
@@ -127,16 +133,27 @@ class VersionThreeController extends Controller
             'regions' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        Subscriber::query()->create([
+        $subscriberId = $request->integer('subscriber_id');
+        $subscriber = $subscriberId > 0
+            ? Subscriber::query()->findOrFail($subscriberId)
+            : new Subscriber(['status' => 'en_attente']);
+        $subscriber->fill([
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'domains' => $companies->lines($data['domains'] ?? ''),
             'regions' => $companies->lines($data['regions'] ?? ''),
-            'status' => 'en_attente',
         ]);
 
-        return redirect('/abonnes')->with('status', 'L’abonné est en attente de validation. Aucun envoi n’est parti.');
+        if (! $subscriber->exists) {
+            $subscriber->status = 'en_attente';
+        }
+
+        $subscriber->save();
+
+        return redirect('/abonnes')->with('status', $subscriber->wasRecentlyCreated
+            ? 'L’abonné est en attente de validation. Aucun envoi n’est parti.'
+            : 'L’abonné est enregistré.');
     }
 
     public function validateSubscriber(Subscriber $subscriber): RedirectResponse

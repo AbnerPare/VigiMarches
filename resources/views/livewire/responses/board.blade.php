@@ -2,12 +2,7 @@
     <x-ui.page-header heading="{{ __('nav.reponses') }}" :badge="__('ui.files_count', ['count' => $responseCount])">
         <x-slot:actions>
             @can('reponses.ecrire')
-                <span x-show="section === 'prepare'" x-cloak class="inline-flex">
-                    <x-ui.icon-button type="submit" form="response-form" tooltip="{{ __('screens.prepare_the_response') }}" wire:loading.attr="disabled" wire:target="save">
-                        <x-ui.icon name="check" />
-                    </x-ui.icon-button>
-                </span>
-                <x-ui.icon-button tooltip="{{ __('screens.prepare_response') }}" x-on:click="section = 'prepare'" x-bind:class="section === 'prepare' ? 'bg-gray-100 text-gray-900 dark:bg-white/10 dark:text-white' : ''">
+                <x-ui.icon-button tooltip="{{ __('screens.prepare_response') }}" wire:click="create">
                     <x-ui.icon name="plus" />
                 </x-ui.icon-button>
             @endcan
@@ -37,9 +32,6 @@
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex rounded-lg bg-white p-1 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" role="tablist">
             <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'responses'" :class="section === 'responses' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'responses'">Réponses</button>
-            @can('reponses.ecrire')
-                <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'prepare'" :class="section === 'prepare' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'prepare'">Préparer</button>
-            @endcan
             <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'registrations'" :class="section === 'registrations' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'registrations'">Inscriptions</button>
         </div>
         <div class="list-filter-row" x-show="section === 'responses'" x-cloak>
@@ -75,7 +67,13 @@
                         @php $missing = is_array($response->gaps) && $response->gaps !== []; @endphp
                         <tr class="align-top" wire:key="response-{{ $response->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'manques' ? {{ $missing ? 'true' : 'false' }} : state === '{{ $response->status }}'))">
                             <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">{{ $response->title }}</div>
+                                <div class="font-medium text-gray-950 dark:text-white">
+                                    @can('reponses.ecrire')
+                                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $response->id }})">{{ $response->title }}</button>
+                                    @else
+                                        {{ $response->title }}
+                                    @endcan
+                                </div>
                                 @if ($response->notice)
                                     <div class="mt-1 text-gray-500">{{ $response->notice->object }}</div>
                                 @endif
@@ -105,6 +103,16 @@
                                             <x-ui.icon name="download" />
                                         </x-ui.icon-button>
                                     @endif
+                                    @can('reponses.ecrire')
+                                        <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $response->id }})">
+                                            <x-ui.icon name="pencil" />
+                                        </x-ui.icon-button>
+                                    @endcan
+                                    @can('reponses.supprimer')
+                                        <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $response->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $response->title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                            <x-ui.icon name="trash" />
+                                        </x-ui.icon-button>
+                                    @endcan
                                     @if ($response->status !== 'validee' && ! $missing)
                                         @can('reponses.valider')
                                             <x-ui.icon-button tooltip="{{ __('ui.validate') }}" wire:click="validateResponse({{ $response->id }})" wire:loading.attr="disabled">
@@ -127,30 +135,60 @@
     </x-ui.panel>
 
     @can('reponses.ecrire')
-        <x-ui.panel class="mt-4" title="{{ __('screens.prepare_response') }}" x-show="section === 'prepare'" x-cloak>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Le texte collé est lu en premier. Un fichier sans texte lisible est signalé comme un manque.</p>
-            <form id="response-form" class="mt-4 grid max-w-3xl gap-3" wire:submit="save">
-                <x-ui.field label="Avis lié">
-                    <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="noticeId">
-                        <option value="">Aucun</option>
-                        @foreach ($notices as $notice)
-                            <option value="{{ $notice->id }}">{{ $notice->object }}</option>
-                        @endforeach
-                    </select>
-                </x-ui.field>
-                <x-ui.field label="Titre">
-                    <x-ui.input wire:model="title" required />
-                </x-ui.field>
-                @error('title') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
-                <x-ui.field label="Texte de l’avis">
-                    <textarea class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" rows="5" wire:model="sourceText"></textarea>
-                </x-ui.field>
-                <x-ui.field label="Ou un fichier PDF">
-                    <input class="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium dark:text-gray-300 dark:file:bg-white/10 dark:file:text-white" type="file" wire:model="file">
-                </x-ui.field>
-                @error('file') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
-            </form>
-        </x-ui.panel>
+        @if ($drawer)
+            @php $showNotice = $editingId && $noticeId && in_array('notice', $linked, true); @endphp
+            <x-ui.drawer
+                wire:key="response-drawer-{{ $editingId ?? 'new' }}"
+                :title="$editingId ? __('screens.edit') : __('screens.prepare_response')"
+                :subtitle="$title"
+                close="$wire.closeDrawer()"
+                save="save"
+                save-key="reponses"
+                :panels="1 + ($showNotice ? 1 : 0)"
+            >
+                <x-slot:linked>
+                    @if ($showNotice)
+                        <livewire:drawers.notice-panel :notice-id="(int) $noticeId" wire:key="response-notice-{{ $noticeId }}" />
+                    @endif
+                </x-slot:linked>
+                <x-slot:rail>
+                    @if ($noticeId)
+                        <x-ui.drawer-rail-button icon="document" :label="__('drawer.notice')" :active="$showNotice" wire:click="toggleLinked('notice')" />
+                    @endif
+                    @if ($editingId)
+                        @can('reponses.valider')
+                            <x-ui.drawer-rail-button icon="check" :label="__('ui.validate')" wire:click="validateResponse({{ $editingId }})" />
+                        @endcan
+                        @can('reponses.supprimer')
+                            <x-ui.drawer-rail-divider />
+                            <x-ui.drawer-rail-button icon="trash" tone="danger" :label="__('confirm.delete')" wire:click="delete({{ $editingId }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}" />
+                        @endcan
+                    @endif
+                </x-slot:rail>
+                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Le texte collé est lu en premier. Un fichier sans texte lisible est signalé comme un manque.</p>
+                <form id="response-form" class="grid gap-4" wire:submit="save">
+                    <x-ui.field label="Avis lié">
+                        <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model.live="noticeId">
+                            <option value="">Aucun</option>
+                            @foreach ($notices as $notice)
+                                <option value="{{ $notice->id }}">{{ $notice->object }}</option>
+                            @endforeach
+                        </select>
+                    </x-ui.field>
+                    <x-ui.field label="Titre">
+                        <x-ui.input wire:model="title" required />
+                    </x-ui.field>
+                    @error('title') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
+                    <x-ui.field label="Texte de l’avis">
+                        <x-ui.textarea rows="5" wire:model="sourceText" />
+                    </x-ui.field>
+                    <x-ui.field label="Ou un fichier PDF">
+                        <input class="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium dark:text-gray-300 dark:file:bg-white/10 dark:file:text-white" type="file" wire:model="file">
+                    </x-ui.field>
+                    @error('file') <p class="text-sm text-red-700">{{ $message }}</p> @enderror
+                </form>
+            </x-ui.drawer>
+        @endif
     @endcan
 
     <div x-show="section === 'registrations'" x-cloak>

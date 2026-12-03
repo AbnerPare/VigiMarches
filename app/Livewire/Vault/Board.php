@@ -6,6 +6,7 @@ namespace App\Livewire\Vault;
 
 use App\Http\Controllers\VersionTwoController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\VaultItem;
 use App\Models\VaultReminder;
 use App\Services\Qualification\CompanyDirectory;
@@ -20,6 +21,9 @@ class Board extends Component
     use CallsPageAction;
     use WithFileUploads;
     use WithPagination;
+    use WithRecordDrawer;
+
+    public ?int $editingId = null;
 
     public string $kind = 'piece';
 
@@ -45,11 +49,47 @@ class Board extends Component
         }
 
         $this->taxRegime = $tax;
+        $this->openFromQuery('piece', function (int $id) use ($company): void {
+            if (VaultItem::query()->where('company_id', $company->id)->whereKey($id)->exists()) {
+                $this->edit($id);
+            }
+        });
+    }
+
+    public function create(): void
+    {
+        Gate::authorize('coffre.ecrire');
+
+        $this->reset('editingId', 'label', 'detail', 'amount', 'expiresOn', 'file', 'linked', 'related');
+        $this->kind = 'piece';
+        $this->resetValidation();
+        $this->drawer = true;
+        $this->status = null;
+    }
+
+    public function edit(int $itemId): void
+    {
+        Gate::authorize('coffre.ecrire');
+
+        $item = VaultItem::query()->findOrFail($itemId);
+        $this->editingId = $item->id;
+        $this->kind = $item->kind;
+        $this->label = $item->label;
+        $this->detail = (string) $item->detail;
+        $this->amount = $item->amount;
+        $this->expiresOn = $item->expires_on?->toDateString();
+        $this->file = null;
+        $this->linked = [];
+        $this->related = null;
+        $this->resetValidation();
+        $this->drawer = true;
+        $this->status = null;
     }
 
     public function save(): void
     {
         $this->run(VersionTwoController::class, 'storeVault', [
+            'item_id' => $this->editingId,
             'kind' => $this->kind,
             'label' => $this->label,
             'detail' => $this->detail,
@@ -58,8 +98,25 @@ class Board extends Component
             'file' => $this->file,
         ]);
 
-        $this->reset('label', 'detail', 'amount', 'expiresOn', 'file');
-        $this->kind = 'piece';
+        $this->file = null;
+
+        if ($this->editingId === null) {
+            $this->editingId = VaultItem::query()->latest('id')->value('id');
+        }
+    }
+
+    public function delete(int $itemId): void
+    {
+        Gate::authorize('coffre.supprimer');
+
+        $item = VaultItem::query()->findOrFail($itemId);
+        $item->delete();
+        $this->status = 'L’élément est supprimé.';
+
+        if ($this->editingId === $itemId) {
+            $this->editingId = null;
+            $this->closeDrawer();
+        }
     }
 
     public function saveTax(CompanyDirectory $companies): void
@@ -108,6 +165,9 @@ class Board extends Component
                 ->whereHas('item', fn ($query) => $query->where('company_id', $company->id))
                 ->with('item')
                 ->paginate(15, pageName: 'rappels'),
+            'itemReminders' => $this->drawer && $this->editingId !== null
+                ? VaultReminder::query()->where('vault_item_id', $this->editingId)->orderBy('remind_on')->get()
+                : collect(),
             'today' => $today->toDateString(),
             'soonLimit' => $limit->toDateString(),
         ]);

@@ -44,6 +44,7 @@
             'items' => [
                 ['label' => __('nav.abonnes'), 'href' => url('/abonnes'), 'active' => request()->is('abonnes'), 'ability' => 'abonnes.lire'],
                 ['label' => __('nav.concurrents'), 'href' => url('/concurrents'), 'active' => request()->is('concurrents'), 'ability' => 'concurrents.lire'],
+                ['label' => __('nav.opportunites'), 'href' => url('/opportunites'), 'active' => request()->is('opportunites*'), 'ability' => 'opportunites.lire'],
                 ['label' => __('nav.acheteurs'), 'href' => url('/acheteurs'), 'active' => request()->is('acheteurs'), 'ability' => 'acheteurs.lire'],
                 ['label' => __('nav.relais'), 'href' => url('/relais'), 'active' => request()->is('relais*'), 'ability' => 'relais.lire'],
             ],

@@ -67,7 +67,6 @@ return [
     'vault_tax' => 'Le régime fiscal de Filinfo reste « TVA non applicable » tant qu’une autre ligne n’est pas enregistrée.',
     'response_tax' => 'Filinfo porte « TVA non applicable ».',
     'response_block' => 'Un manque bloque la validation.',
-    'no_niche' => 'Aucune niche n’est proposée.',
     'reminders' => 'Rappels',
     'compliance' => 'Conformité et recours',
     'regional_relay' => 'Relais régional',

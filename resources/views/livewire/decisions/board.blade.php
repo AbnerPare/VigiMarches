@@ -11,12 +11,7 @@
     <x-ui.page-header heading="{{ __('nav.decision') }}" :badge="__('ui.files_count', ['count' => $recordCount])">
         <x-slot:actions>
             @can('decision.valider')
-                <span x-show="section === 'sheet'" x-cloak class="inline-flex">
-                    <x-ui.icon-button type="submit" form="decision-form" tooltip="{{ __('screens.save_decision') }}" wire:loading.attr="disabled" wire:target="save">
-                        <x-ui.icon name="check" />
-                    </x-ui.icon-button>
-                </span>
-                <x-ui.icon-button tooltip="{{ __('screens.record_decision') }}" x-on:click="section = 'sheet'" x-bind:class="section === 'sheet' ? 'bg-gray-100 text-gray-900 dark:bg-white/10 dark:text-white' : ''">
+                <x-ui.icon-button tooltip="{{ __('screens.record_decision') }}" wire:click="create">
                     <x-ui.icon name="plus" />
                 </x-ui.icon-button>
             @endcan
@@ -44,9 +39,6 @@
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex rounded-lg bg-white p-1 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" role="tablist">
             <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'records'" :class="section === 'records' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'records'">Fiches</button>
-            @can('decision.valider')
-                <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'sheet'" :class="section === 'sheet' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'sheet'">Fiche</button>
-            @endcan
         </div>
         <div class="list-filter-row" x-show="section === 'records'" x-cloak>
             <label class="list-filter-row__select">
@@ -85,7 +77,13 @@
                         @php [$choiceLabel, $choiceTone] = DecisionLabels::choice($decision->choice); @endphp
                         <tr class="align-top" wire:key="decision-{{ $decision->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!choice || choice === '{{ $decision->choice }}')">
                             <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">{{ $decision->notice->object }}</div>
+                                <div class="font-medium text-gray-950 dark:text-white">
+                                    @can('decision.valider')
+                                        <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $decision->id }})">{{ $decision->notice->object }}</button>
+                                    @else
+                                        {{ $decision->notice->object }}
+                                    @endcan
+                                </div>
                                 <div class="mt-1 text-gray-500">{{ $decision->motive }}</div>
                                 @if ($reason = DecisionLabels::block($decision->blocked_reason))
                                     <div class="mt-1 text-red-700 dark:text-red-400">{{ $reason }}</div>
@@ -113,8 +111,33 @@
     </x-ui.panel>
 
     @can('decision.valider')
-        <x-ui.panel class="mt-4" title="{{ __('screens.decision_sheet') }}" x-show="section === 'sheet'" x-cloak>
-            <p class="text-sm text-gray-600 dark:text-gray-400">
+        @if ($drawer)
+            @php $showNotice = $editingId && $noticeId && in_array('notice', $linked, true); @endphp
+            <x-ui.drawer
+                wire:key="decision-drawer-{{ $editingId ?? 'new' }}"
+                :title="$editingId ? __('screens.decision_sheet') : __('screens.record_decision')"
+                close="$wire.closeDrawer()"
+                save="save"
+                save-key="decision"
+                :panels="1 + ($showNotice ? 1 : 0)"
+            >
+                <x-slot:linked>
+                    @if ($showNotice)
+                        <livewire:drawers.notice-panel :notice-id="(int) $noticeId" wire:key="decision-notice-{{ $noticeId }}" />
+                    @endif
+                </x-slot:linked>
+                <x-slot:rail>
+                    @if ($noticeId)
+                        <x-ui.drawer-rail-button icon="document" :label="__('drawer.notice')" :active="$showNotice" wire:click="toggleLinked('notice')" />
+                    @endif
+                    @if ($editingId)
+                        @can('decision.supprimer')
+                            <x-ui.drawer-rail-divider />
+                            <x-ui.drawer-rail-button icon="trash" tone="danger" :label="__('confirm.delete')" wire:click="delete({{ $editingId }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $motive !== '' ? $motive : __('nav.decision')]) }}" data-vm-confirm-title="{{ __('confirm.title') }}" />
+                        @endcan
+                    @endif
+                </x-slot:rail>
+            <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
                 Délai : {{ $deadline ?: __('ui.not_written') }}@if (filled($deadlineTime)) · {{ $deadlineTime }}@endif.
                 Enregistrer le même avis remplace cette fiche.
             </p>
@@ -176,6 +199,7 @@
                     La direction autorise deux réponses séparées
                 </label>
             </form>
-        </x-ui.panel>
+            </x-ui.drawer>
+        @endif
     @endcan
 </div>

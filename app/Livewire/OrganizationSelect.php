@@ -33,6 +33,13 @@ class OrganizationSelect extends Component
         $this->redirect(url()->previous() ?: url('/'));
     }
 
+    public function openCurrentCompany(): void
+    {
+        if ($this->companyId !== null) {
+            $this->dispatch('open-company', id: $this->companyId);
+        }
+    }
+
     public function render(CompanyDirectory $companies): View
     {
         return view('livewire.organization-select', [

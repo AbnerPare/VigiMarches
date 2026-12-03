@@ -35,6 +35,7 @@ class Access
             'conformite' => __('nav.conformite'),
             'abonnes' => __('nav.abonnes'),
             'concurrents' => __('nav.concurrents'),
+            'opportunites' => __('nav.opportunites'),
             'acheteurs' => __('nav.acheteurs'),
             'relais' => __('nav.relais'),
             'comptes' => __('nav.comptes'),
@@ -52,7 +53,7 @@ class Access
             'veille' => ['avis', 'qualification', 'revue', 'textes'],
             'reponse' => ['decision', 'coffre', 'reponses', 'travail'],
             'suivi' => ['resultats', 'execution', 'conformite'],
-            'reseau' => ['abonnes', 'concurrents', 'acheteurs', 'relais'],
+            'reseau' => ['abonnes', 'concurrents', 'opportunites', 'acheteurs', 'relais'],
             'systeme' => ['comptes', 'parametres'],
         ];
     }
@@ -98,7 +99,7 @@ class Access
      */
     public static function defaultGrants(): array
     {
-        $read = ['pilotage', 'intelligence', 'avis', 'qualification', 'revue', 'textes', 'decision', 'coffre', 'reponses', 'travail', 'resultats', 'execution', 'conformite', 'abonnes', 'concurrents', 'acheteurs'];
+        $read = ['pilotage', 'intelligence', 'avis', 'qualification', 'revue', 'textes', 'decision', 'coffre', 'reponses', 'travail', 'resultats', 'execution', 'conformite', 'abonnes', 'concurrents', 'opportunites', 'acheteurs'];
         $write = ['qualification', 'revue', 'coffre', 'reponses', 'travail', 'textes', 'resultats', 'execution', 'abonnes', 'concurrents', 'acheteurs'];
         $validate = ['qualification', 'revue', 'decision', 'reponses', 'textes', 'abonnes', 'conformite', 'relais'];
 
@@ -160,7 +161,7 @@ class Access
                 fn (string $module): bool => $has($module, 'ecrire') && ! in_array($module, ['comptes', 'parametres', 'relais'], true),
             ),
             'relais' => $has('relais', 'lire') || $has('relais', 'ecrire'),
-            'voir' => collect(['pilotage', 'intelligence', 'avis', 'qualification', 'revue', 'textes', 'decision', 'coffre', 'reponses', 'travail', 'resultats', 'execution', 'conformite', 'abonnes', 'concurrents', 'acheteurs'])
+            'voir' => collect(['pilotage', 'intelligence', 'avis', 'qualification', 'revue', 'textes', 'decision', 'coffre', 'reponses', 'travail', 'resultats', 'execution', 'conformite', 'abonnes', 'concurrents', 'opportunites', 'acheteurs'])
                 ->contains(fn (string $module): bool => $has($module, 'lire')),
             'files' => false,
             default => false,

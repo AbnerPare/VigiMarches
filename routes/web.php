@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\IntelligenceController;
+use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\QualificationController;
 use App\Http\Controllers\RelaisController;
@@ -86,6 +87,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/abonnes/alertes/{alert}/valider', [VersionThreeController::class, 'releaseSubscriberAlert'])->middleware('can:abonnes.valider');
 
     Route::get('/concurrents', [VersionFourController::class, 'competitors'])->middleware('can:concurrents.lire');
+    Route::get('/opportunites', [OpportunityController::class, 'index'])->middleware('can:opportunites.lire');
+    Route::get('/opportunites/rapport', [OpportunityController::class, 'download'])->middleware('can:opportunites.lire');
     Route::post('/concurrents', [VersionFourController::class, 'storeParticipation'])->middleware('can:concurrents.ecrire');
     Route::get('/acheteurs', [VersionFourController::class, 'buyers'])->middleware('can:acheteurs.lire');
     Route::post('/acheteurs/synchroniser', [VersionFourController::class, 'syncBuyers'])->middleware('can:acheteurs.ecrire');
@@ -93,7 +96,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/conformite', [VersionFourController::class, 'compliance'])->middleware('can:conformite.lire');
     Route::post('/conformite', [VersionFourController::class, 'storeAppeal'])->middleware('can:conformite.valider');
     Route::get('/conformite/{appeal}/document', [VersionFourController::class, 'downloadAppeal'])->middleware('can:conformite.lire');
-    Route::get('/avis', [NoticeController::class, 'index'])->middleware('can:avis.lire');
+    Route::get('/avis', [NoticeController::class, 'index'])->middleware('can:avis.lire')->name('notices');
     Route::post('/avis/collecte', [NoticeController::class, 'collect'])->middleware('can:avis.ecrire');
     Route::post('/avis/sources', [NoticeController::class, 'store'])->middleware('can:avis.ecrire');
 });

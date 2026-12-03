@@ -7,9 +7,12 @@ namespace App\Services\Qualification;
 use App\Models\Company;
 use App\Models\Notice;
 use App\Models\Qualification;
+use App\Services\Opportunities\OpportunityReader;
 
 class RelevanceScorer
 {
+    public function __construct(private OpportunityReader $opportunities) {}
+
     public function propose(Notice $notice, Company $company): Qualification
     {
         $existing = Qualification::query()
@@ -42,12 +45,18 @@ class RelevanceScorer
             $justification .= ' '.$amount['text'];
         }
 
+        $chance = $this->opportunities->chance($notice, $company);
+
+        if ($chance !== null) {
+            $justification .= ' '.$chance['reason'];
+        }
+
         return Qualification::query()->updateOrCreate(
             ['company_id' => $company->id, 'notice_id' => $notice->id],
             [
                 'score' => $score,
                 'justification' => $justification,
-                'opportunity' => null,
+                'opportunity' => $chance['score'] ?? null,
                 'status' => 'proposee',
             ],
         );

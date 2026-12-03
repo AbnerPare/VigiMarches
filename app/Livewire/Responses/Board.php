@@ -6,11 +6,13 @@ namespace App\Livewire\Responses;
 
 use App\Http\Controllers\VersionTwoController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\BidResponse;
 use App\Models\Notice;
 use App\Models\Registration;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Suite\Rules;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -22,6 +24,9 @@ class Board extends Component
     use CallsPageAction;
     use WithFileUploads;
     use WithPagination;
+    use WithRecordDrawer;
+
+    public ?int $editingId = null;
 
     public string|int|null $noticeId = null;
 
@@ -34,16 +39,67 @@ class Board extends Component
     /** @var array<int, array{deposited_on: ?string, valid_until: ?string, receipt: ?string}> */
     public array $registers = [];
 
+    public function mount(): void
+    {
+        $this->openFromQuery('reponse', function (int $id): void {
+            if (BidResponse::query()->whereKey($id)->exists()) {
+                $this->edit($id);
+            }
+        });
+    }
+
+    public function create(): void
+    {
+        Gate::authorize('reponses.ecrire');
+        $this->reset('editingId', 'noticeId', 'title', 'sourceText', 'file', 'linked', 'related');
+        $this->resetValidation();
+        $this->drawer = true;
+        $this->status = null;
+    }
+
+    public function edit(int $responseId): void
+    {
+        Gate::authorize('reponses.ecrire');
+        $response = BidResponse::query()->findOrFail($responseId);
+        $this->editingId = $response->id;
+        $this->noticeId = $response->notice_id;
+        $this->title = $response->title;
+        $this->sourceText = (string) $response->source_text;
+        $this->file = null;
+        $this->linked = [];
+        $this->related = null;
+        $this->resetValidation();
+        $this->drawer = true;
+        $this->status = null;
+    }
+
     public function save(): void
     {
         $this->run(VersionTwoController::class, 'storeResponse', [
+            'response_id' => $this->editingId,
             'notice_id' => $this->noticeId,
             'title' => $this->title,
             'source_text' => $this->sourceText,
             'file' => $this->file,
         ]);
 
-        $this->reset('noticeId', 'title', 'sourceText', 'file');
+        $this->file = null;
+
+        if ($this->editingId === null) {
+            $this->editingId = BidResponse::query()->latest('id')->value('id');
+        }
+    }
+
+    public function delete(int $responseId): void
+    {
+        Gate::authorize('reponses.supprimer');
+        BidResponse::query()->whereKey($responseId)->delete();
+        $this->status = 'La réponse est supprimée.';
+
+        if ($this->editingId === $responseId) {
+            $this->editingId = null;
+            $this->closeDrawer();
+        }
     }
 
     public function validateResponse(int $responseId): void

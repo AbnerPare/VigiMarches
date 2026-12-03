@@ -44,7 +44,7 @@ class NoticeController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
-            'url' => ['required', 'url', 'max:500', 'unique:sources,url'],
+            'url' => ['required', 'url', 'max:500', Rule::unique('sources', 'url')->ignore($request->integer('source_id'))],
             'category' => ['required', Rule::enum(SourceCategory::class)],
             'official' => ['sometimes', 'boolean'],
         ], [
@@ -54,6 +54,20 @@ class NoticeController extends Controller
             'url.unique' => 'Cette adresse est déjà une source.',
             'category.required' => 'La catégorie est requise.',
         ]);
+
+        $sourceId = $request->integer('source_id');
+
+        if ($sourceId > 0) {
+            $source = Source::query()->findOrFail($sourceId);
+            $source->fill([
+                'name' => $data['name'],
+                'url' => $data['url'],
+                'category' => SourceCategory::from($data['category']),
+                'official' => $request->boolean('official'),
+            ])->save();
+
+            return redirect('/avis')->with('status', 'La source est enregistrée.');
+        }
 
         $runner->addPage(
             $data['name'],
