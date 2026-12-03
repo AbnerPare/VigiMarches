@@ -2,8 +2,10 @@
 
 namespace Tests\Unit;
 
+use App\Models\AiCall;
+use App\Services\Ai\AiGateway;
 use App\Services\Ai\HybridBudget;
-use App\Services\Ai\HybridChat;
+use App\Services\Qualification\CompanyDirectory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\ActsAsAdministrator;
@@ -13,6 +15,7 @@ class HybridBudgetTest extends TestCase
 {
     use ActsAsAdministrator;
     use RefreshDatabase;
+
     public function test_the_hybrid_stays_inside_the_simulated_annual_envelope(): void
     {
         $projection = HybridBudget::project(51);
@@ -42,17 +45,19 @@ class HybridBudgetTest extends TestCase
             'vigimarches.ai.haiku.key' => '',
         ]);
 
-        $flash = app(HybridChat::class)->propose('qualification', 'Avis public de communication.');
-        $haiku = app(HybridChat::class)->propose('revue', 'Avis public de communication.');
+        $company = app(CompanyDirectory::class)->filinfo();
+        $flash = app(AiGateway::class)->ask($company, 'qualification', 'Consigne', 'Avis public de communication.');
+        $haiku = app(AiGateway::class)->ask($company, 'revue', 'Consigne', 'Avis public de communication.');
 
-        $this->assertFalse($flash['called']);
-        $this->assertFalse($haiku['called']);
-        $this->assertSame('flash', $flash['lane']);
-        $this->assertSame('haiku', $haiku['lane']);
-        $this->assertNull($flash['text']);
+        $this->assertFalse($flash->called);
+        $this->assertFalse($haiku->called);
+        $this->assertSame('flash', $flash->lane);
+        $this->assertSame('haiku', $haiku->lane);
+        $this->assertNull($flash->text);
+        $this->assertSame(0, AiCall::query()->count());
         Http::assertNothingSent();
 
-        $this->get('/intelligence')
+        $this->get('/intelligence?onglet=reglages')
             ->assertOk()
             ->assertSee('480')
             ->assertSee('Gemini Flash')

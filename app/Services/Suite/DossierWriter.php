@@ -3,8 +3,12 @@
 namespace App\Services\Suite;
 
 use App\Models\Company;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpWord\Element\Section;
+use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\SimpleType\Jc;
 
 class DossierWriter
 {
@@ -89,19 +93,115 @@ class DossierWriter
         return $this->save($document, 'recours/'.$company->slug.'-'.now()->format('YmdHis').'.docx');
     }
 
-    public function steering(string $body): string
+    /**
+     * Management report of a period, built from SteeringStatistics.
+     *
+     * @param  array{period: string, window: array{label: string}, funnel: list<array<string, mixed>>, success: array<string, mixed>, decisions: list<array<string, mixed>>, trend: array<string, mixed>, pending: array<string, mixed>, today: CarbonImmutable}  $report
+     */
+    public function steering(Company $company, array $report): string
     {
-        $path = 'pilotage/situation-'.now()->format('Ymd').'.txt';
-        Storage::disk('local')->makeDirectory('pilotage');
-        Storage::disk('local')->put($path, $body);
+        $document = new PhpWord;
+        $document->setDefaultFontName('Calibri');
+        $document->setDefaultFontSize(10);
+        $document->addTableStyle('figures', ['borderSize' => 4, 'borderColor' => 'D1D5DB', 'cellMargin' => 70], ['bgColor' => 'F3F4F6']);
+        $heading = ['bold' => true, 'size' => 13, 'color' => '143028'];
+        $muted = ['color' => '6B7280', 'size' => 9];
+        $bold = ['bold' => true];
+        $right = ['alignment' => Jc::END];
+        $number = static fn (int $value): string => number_format($value, 0, ',', ' ');
+        $section = $document->addSection(['marginLeft' => 1000, 'marginRight' => 1000, 'marginTop' => 900, 'marginBottom' => 900]);
 
-        return $path;
+        $section->addText('Pilotage — '.$company->name, ['bold' => true, 'size' => 18, 'color' => '143028']);
+        $section->addText('Période : '.$report['period'].' ('.$report['window']['label'].'). Rapport préparé le '.$report['today']->locale('fr')->isoFormat('D MMMM YYYY').'.', $muted);
+        $section->addText('Chaque chiffre est compté sur les données enregistrées dans VigiMarchés ; un taux sans base reste vide.', $muted);
+
+        $section->addTextBreak();
+        $section->addText('Entonnoir commercial', $heading);
+        $table = $section->addTable('figures');
+        $table->addRow();
+        foreach (['Étape', 'Nombre', 'Part de l’étape précédente', 'Période précédente'] as $label) {
+            $table->addCell(2400)->addText($label, $bold);
+        }
+        foreach ($report['funnel'] as $stage) {
+            $table->addRow();
+            $table->addCell(2400)->addText($stage['label']);
+            $table->addCell(2400)->addText($number($stage['count']), null, $right);
+            $table->addCell(2400)->addText($stage['rate'] === null ? '—' : $stage['rate'].' %', null, $right);
+            $table->addCell(2400)->addText($stage['previous'] === null ? '—' : $number($stage['previous']), null, $right);
+        }
+
+        $success = $report['success'];
+        $section->addTextBreak();
+        $section->addText('Résultats des réponses', $heading);
+        $section->addText(sprintf(
+            'Gagnés : %s · Rejetés : %s · Infructueux : %s · Taux de réussite : %s%s.',
+            $number($success['won']),
+            $number($success['lost']),
+            $number($success['fruitless']),
+            $success['rate'] === null ? 'non calculé' : $success['rate'].' %',
+            $success['previousRate'] === null ? '' : ' (période précédente : '.$success['previousRate'].' %)',
+        ));
+        $this->rows($section, 'Motifs de rejet écrits', $success['motives'], 'Aucun motif écrit.', $bold);
+        $this->rows($section, 'Décisions prises', $report['decisions'], 'Aucune décision sur la période.', $bold);
+
+        $section->addTextBreak();
+        $section->addText('Évolution sur douze mois', $heading);
+        $table = $section->addTable('figures');
+        $table->addRow();
+        $table->addCell(2400)->addText('Mois', $bold);
+        foreach ($report['trend']['series'] as $label) {
+            $table->addCell(2400)->addText($label, $bold);
+        }
+        foreach ($report['trend']['months'] as $month) {
+            $table->addRow();
+            $table->addCell(2400)->addText($month['label']);
+            foreach (array_keys($report['trend']['series']) as $key) {
+                $table->addCell(2400)->addText($number($month['values'][$key]), null, $right);
+            }
+        }
+
+        $pending = $report['pending'];
+        $section->addTextBreak();
+        $section->addText('À traiter au '.$report['today']->locale('fr')->isoFormat('D MMMM YYYY'), $heading);
+        foreach ([
+            'Tâches en retard' => $pending['lateTasks'],
+            'Réponses à valider' => $pending['toValidate'],
+            'Avis retenus à remettre sous 7 jours' => $pending['deadlineCount'],
+            'Pièces du coffre expirées' => $pending['vaultExpired'],
+            'Pièces du coffre qui expirent sous 30 jours' => $pending['vaultSoon'],
+        ] as $label => $value) {
+            $section->addListItem($label.' : '.$number($value));
+        }
+        foreach ($pending['deadlines'] as $deadline) {
+            $section->addListItem($deadline['deadline'].' — '.$deadline['object'], 1);
+        }
+
+        return $this->save($document, 'pilotage/'.$company->slug.'-'.now()->format('YmdHis').'.docx');
+    }
+
+    /**
+     * @param  list<array{label: string, count: int, share: int}>  $rows
+     * @param  array<string, mixed>  $bold
+     */
+    private function rows(Section $section, string $title, array $rows, string $empty, array $bold): void
+    {
+        $section->addText($title, $bold);
+
+        if ($rows === []) {
+            $section->addText($empty);
+
+            return;
+        }
+
+        foreach ($rows as $row) {
+            $section->addListItem($row['label'].' : '.number_format($row['count'], 0, ',', ' ').' ('.$row['share'].' %)');
+        }
     }
 
     private function save(PhpWord $document, string $path): string
     {
         Storage::disk('local')->makeDirectory(dirname($path));
-        \PhpOffice\PhpWord\IOFactory::createWriter($document, 'Word2007')->save(Storage::disk('local')->path($path));
+        IOFactory::createWriter($document, 'Word2007')->save(Storage::disk('local')->path($path));
 
         return $path;
     }

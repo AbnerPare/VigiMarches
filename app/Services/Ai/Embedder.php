@@ -10,8 +10,8 @@ use OpenAI\Contracts\ClientContract;
 use RuntimeException;
 
 /**
- * Turns public notice text into vectors through the Infomaniak embedding model (OpenAI format).
- * Only the public notice text is sent: never the vault, prices or CVs.
+ * Turns record text into vectors through the Infomaniak embedding model (OpenAI format).
+ * Never the vault, prices or CVs; responses only when embedding_private allows it.
  */
 class Embedder
 {
@@ -51,7 +51,7 @@ class Embedder
 
     /**
      * @param  list<string>  $texts
-     * @return list<list<float>>  One vector per text, in the same order.
+     * @return list<list<float>> One vector per text, in the same order.
      */
     public function embed(array $texts): array
     {
@@ -98,21 +98,51 @@ class Embedder
      */
     public static function text(Notice $notice): string
     {
-        $requirements = is_array($notice->requirements)
-            ? implode(' ; ', array_filter(array_map(
-                static fn (mixed $value): string => is_scalar($value) ? (string) $value : '',
-                $notice->requirements,
-            )))
-            : '';
+        return $notice->embeddingText();
+    }
 
-        $text = implode("\n", array_filter([
-            $notice->object,
-            $notice->authority ? 'Autorité contractante : '.$notice->authority : null,
-            $notice->procedure_type ? 'Procédure : '.$notice->procedure_type : null,
-            $notice->reference ? 'Référence : '.$notice->reference : null,
-            $requirements !== '' ? 'Exigences : '.$requirements : null,
-        ]));
+    /**
+     * One line per filled field, cut to the length the model reads.
+     *
+     * @param  array<int, string|null>  $lines
+     */
+    public static function compose(array $lines): string
+    {
+        $lines = array_filter(
+            array_map(static fn (?string $line): string => trim((string) $line), $lines),
+            static fn (string $line): bool => $line !== '',
+        );
 
-        return mb_substr(trim($text), 0, self::MAX_CHARACTERS);
+        return trim(mb_substr(implode("\n", $lines), 0, self::MAX_CHARACTERS));
+    }
+
+    /**
+     * A labelled line, or null when the value is empty.
+     */
+    public static function labelled(string $label, mixed $value): ?string
+    {
+        $value = is_scalar($value) ? trim((string) $value) : '';
+
+        return $value === '' ? null : $label.' : '.$value;
+    }
+
+    /**
+     * The written items of a list, joined; nested values are ignored.
+     */
+    public static function joined(mixed $items, string $key = 'label'): string
+    {
+        if (! is_array($items)) {
+            return '';
+        }
+
+        $values = array_map(static function (mixed $item) use ($key): string {
+            if (is_array($item)) {
+                $item = $item[$key] ?? '';
+            }
+
+            return is_scalar($item) ? trim((string) $item) : '';
+        }, $items);
+
+        return implode(' ; ', array_filter($values, static fn (string $value): bool => $value !== ''));
     }
 }

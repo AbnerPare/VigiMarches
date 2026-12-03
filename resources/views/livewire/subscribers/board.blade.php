@@ -100,8 +100,8 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Courriel <input class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" type="email" wire:model="email" required></label>
                 @error('email') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Téléphone <input class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model="phone"></label>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Domaines, un par ligne <textarea class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" rows="2" wire:model="domains"></textarea></label>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">Régions, une par ligne <textarea class="mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm font-normal text-gray-950 shadow-sm ring-1 ring-gray-950/10 placeholder:text-gray-400 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" rows="2" wire:model="regions"></textarea></label>
+                <x-ui.tag-input label="Domaines" placeholder="Ajouter un domaine" wire:model="domains" />
+                <x-ui.tag-input label="Régions" placeholder="Ajouter une région" wire:model="regions" />
                 <p class="text-sm text-gray-500" data-drawer-search-ignore>Paiement mobile non configuré.</p>
             </form>
         </x-ui.drawer>

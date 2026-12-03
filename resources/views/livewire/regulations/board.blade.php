@@ -36,6 +36,33 @@
         </form>
         </x-ui.drawer>
     @endif
+    @if ($searchable)
+        <section class="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" aria-labelledby="regulation-question-title">
+            <h2 id="regulation-question-title" class="flex items-center gap-2 text-sm font-semibold text-gray-950 dark:text-white">
+                <x-ui.icon name="spark" class="size-4 text-gray-500" /> {{ __('screens.regulation_question') }}
+            </h2>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ __('screens.regulation_question_hint') }}</p>
+            <label class="mt-3 block">
+                <span class="sr-only">{{ __('screens.regulation_question') }}</span>
+                <x-ui.input type="search" maxlength="300" wire:model.live.debounce.600ms="question" :placeholder="__('screens.regulation_question_placeholder')" />
+            </label>
+            @if ($answers !== null)
+                <ul class="mt-3 divide-y divide-gray-100 text-sm dark:divide-white/10" wire:loading.class="opacity-60" wire:target="question">
+                    @forelse ($answers as $answer)
+                        <li class="py-2" wire:key="answer-{{ $answer->id }}">
+                            <button type="button" class="w-full text-left" wire:click="edit({{ $answer->id }})">
+                                <span class="block font-medium text-gray-950 hover:underline dark:text-white">{{ $answer->title }}</span>
+                                <span class="mt-0.5 block text-gray-600 dark:text-gray-400">{{ $answer->summary ?: 'Résumé non écrit.' }}</span>
+                                <span class="mt-0.5 block text-xs text-gray-400">{{ __('drawer.similar_score', ['score' => \App\Services\Search\SemanticIndex::score($answer->neighbor_distance)]) }}</span>
+                            </button>
+                        </li>
+                    @empty
+                        <li class="py-2 text-gray-500">{{ __('screens.regulation_question_empty') }}</li>
+                    @endforelse
+                </ul>
+            @endif
+        </section>
+    @endif
     <x-alpine-filter class="mt-6">
         <x-slot:filter>
             <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" x-on:change="state = $event.target.value">

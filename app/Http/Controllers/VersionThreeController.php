@@ -2,17 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BidResponse;
 use App\Models\ContractEvent;
-use App\Models\Decision;
 use App\Models\Notice;
 use App\Models\Outcome;
-use App\Models\Qualification;
 use App\Models\Subscriber;
 use App\Models\SubscriberAlert;
+use App\Services\Dashboard\SteeringStatistics;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Suite\DossierWriter;
 use App\Services\Suite\Rules;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -68,7 +67,7 @@ class VersionThreeController extends Controller
     public function storeEvent(Request $request, CompanyDirectory $companies): RedirectResponse
     {
         $data = $request->validate([
-            'outcome_id' => ['nullable', 'exists:outcomes,id'],
+            'outcome_id' => ['nullable', Rule::exists('outcomes', 'id')->where('company_id', $companies->current()->id)],
             'title' => ['required', 'string', 'max:180'],
             'kind' => ['required', Rule::in(['contrat', 'ordre', 'livrable', 'reception', 'facture', 'paiement'])],
             'due_on' => ['nullable', 'date'],
@@ -91,28 +90,31 @@ class VersionThreeController extends Controller
         return redirect('/execution')->with('status', 'L’étape d’exécution est enregistrée.');
     }
 
-    public function steering(CompanyDirectory $companies): View
+    public function steering(): View
     {
-        $company = $companies->current();
-
-        return view('suite.pilotage', [
-            'figures' => $this->figures($company->id),
-        ]);
+        return view('suite.pilotage');
     }
 
-    public function exportSteering(CompanyDirectory $companies, DossierWriter $writer): StreamedResponse
+    public function exportSteering(Request $request, CompanyDirectory $companies, SteeringStatistics $statistics, DossierWriter $writer): StreamedResponse
     {
+        $period = (string) $request->query('periode', SteeringStatistics::DEFAULT_PERIOD);
+        $period = array_key_exists($period, SteeringStatistics::PERIODS) ? $period : SteeringStatistics::DEFAULT_PERIOD;
         $company = $companies->current();
-        $figures = $this->figures($company->id);
-        $lines = ["Situation {$company->name}", 'Préparée pour Filinfo Pilotage. Aucun indicateur n’est estimé.'];
+        $companyId = (int) $company->id;
+        $today = CarbonImmutable::now(config('vigimarches.timezone'))->startOfDay();
 
-        foreach ($figures as $label => $value) {
-            $lines[] = $label.' : '.$value;
-        }
+        $path = $writer->steering($company, [
+            'period' => SteeringStatistics::PERIODS[$period],
+            'window' => $statistics->window($period, $today),
+            'funnel' => $statistics->funnel($companyId, $period, $today),
+            'success' => $statistics->success($companyId, $period, $today),
+            'decisions' => $statistics->decisions($companyId, $period, $today),
+            'trend' => $statistics->trend($companyId, $today),
+            'pending' => $statistics->pending($companyId, $today),
+            'today' => $today,
+        ]);
 
-        $path = $writer->steering(implode("\n", $lines));
-
-        return Storage::disk('local')->download($path, 'situation-filinfo-pilotage.txt');
+        return Storage::disk('local')->download($path, 'pilotage-'.$company->slug.'-'.$today->format('Y-m-d').'.docx');
     }
 
     public function subscribers(): View
@@ -191,21 +193,5 @@ class VersionThreeController extends Controller
         $alert->forceFill(['status' => 'validee_non_envoyee'])->save();
 
         return redirect('/abonnes')->with('status', 'L’alerte est validée. L’envoi reste en attente : aucun canal abonné n’est configuré.');
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    private function figures(int $companyId): array
-    {
-        return [
-            'Avis recueillis' => Notice::query()->count(),
-            'Avis proposés ou retenus' => Qualification::query()->where('company_id', $companyId)->where('status', '!=', 'ecarte')->where(function ($query) {
-                $query->where('status', 'retenu')->orWhere('score', '>', 0);
-            })->count(),
-            'Décisions de répondre' => Decision::query()->where('company_id', $companyId)->where('choice', 'repondre')->count(),
-            'Réponses préparées' => BidResponse::query()->where('company_id', $companyId)->count(),
-            'Résultats attribués' => Outcome::query()->where('company_id', $companyId)->where('result', 'attribue')->count(),
-        ];
     }
 }

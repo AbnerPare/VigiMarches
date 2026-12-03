@@ -20,7 +20,7 @@
         </script>
         <link href="{{ asset('css/select2.min.css') }}" rel="stylesheet">
         <link href="{{ asset('css/select2-performerp.css') }}?v=3" rel="stylesheet">
-        <link href="{{ asset('css/drawer-performerp.css') }}?v=2" rel="stylesheet">
+        <link href="{{ asset('css/drawer-performerp.css') }}?v=5" rel="stylesheet">
         <link href="{{ asset('css/confirm-modal.css') }}?v=1" rel="stylesheet">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
@@ -82,7 +82,7 @@
         <script src="{{ asset('js/select2.min.js') }}"></script>
         <script src="{{ asset('js/select2-boot.js') }}?v=13"></script>
         <script src="{{ asset('js/confirm-modal.js') }}?v=1"></script>
-        <script src="{{ asset('js/drawer.js') }}?v=4"></script>
+        <script src="{{ asset('js/drawer.js') }}?v=6"></script>
         @livewireScripts
     </body>
 </html>

@@ -15,6 +15,7 @@ use App\Models\Registration;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Suite\Rules;
 use App\Support\ListLayout;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -47,7 +48,7 @@ class Board extends Component
     public function mount(): void
     {
         $this->openFromQuery('reponse', function (int $id): void {
-            if (BidResponse::query()->whereKey($id)->exists()) {
+            if ($this->ownResponses()->whereKey($id)->exists()) {
                 $this->edit($id);
             }
         });
@@ -65,7 +66,7 @@ class Board extends Component
     public function edit(int $responseId): void
     {
         Gate::authorize('reponses.ecrire');
-        $response = BidResponse::query()->findOrFail($responseId);
+        $response = $this->ownResponses()->findOrFail($responseId);
         $this->editingId = $response->id;
         $this->noticeId = $response->notice_id;
         $this->title = $response->title;
@@ -91,14 +92,14 @@ class Board extends Component
         $this->file = null;
 
         if ($this->editingId === null) {
-            $this->editingId = BidResponse::query()->latest('id')->value('id');
+            $this->editingId = $this->ownResponses()->latest('id')->value('id');
         }
     }
 
     public function delete(int $responseId): void
     {
         Gate::authorize('reponses.supprimer');
-        BidResponse::query()->whereKey($responseId)->delete();
+        $this->ownResponses()->whereKey($responseId)->delete();
         $this->status = 'La réponse est supprimée.';
 
         if ($this->editingId === $responseId) {
@@ -146,6 +147,16 @@ class Board extends Component
                 'gaps' => ['label' => 'Manques', 'min' => 14, 'grow' => 1.5],
             ], actions: true),
         ];
+    }
+
+    /**
+     * Responses of the current company: records of other companies stay out of reach.
+     *
+     * @return Builder<BidResponse>
+     */
+    private function ownResponses(): Builder
+    {
+        return BidResponse::query()->where('company_id', app(CompanyDirectory::class)->current()->id);
     }
 
     public function render(CompanyDirectory $companies): View

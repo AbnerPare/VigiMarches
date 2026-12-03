@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\IntelligenceController;
-use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\CompanyLogoController;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\QualificationController;
 use App\Http\Controllers\RelaisController;
 use App\Http\Controllers\RevueController;
@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::view('/', 'welcome')->name('home');
 
+    Route::view('/entreprises', 'companies.index')->middleware('can:entreprises.lire')->name('companies');
+    Route::get('/entreprises/{company}/logo', CompanyLogoController::class)->name('companies.logo');
     Route::view('/comptes', 'accounts.index')->middleware('can:comptes.lire')->name('accounts');
     Route::view('/parametres', 'settings.index')->middleware('can:parametres.lire')->name('settings');
 
@@ -27,7 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/qualification', [QualificationController::class, 'propose'])->middleware('can:qualification.ecrire');
     Route::post('/qualification/{qualification}', [QualificationController::class, 'decide'])->middleware('can:qualification.valider');
 
-    Route::get('/intelligence', [IntelligenceController::class, 'index'])->middleware('can:intelligence.lire');
+    Route::view('/intelligence', 'suite.intelligence')->middleware('can:intelligence.lire');
     Route::get('/revue', [RevueController::class, 'index'])->middleware('can:revue.lire');
     Route::get('/revue/document', [RevueController::class, 'download'])->middleware('can:revue.lire');
     Route::post('/revue', [RevueController::class, 'prepare'])->middleware('can:revue.ecrire');

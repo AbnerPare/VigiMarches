@@ -5,12 +5,16 @@
         'sky' => ['badge' => 'bg-sky-50 text-sky-800 ring-sky-600/20 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20', 'bar' => 'bg-sky-500', 'icon' => 'bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300'],
         'violet' => ['badge' => 'bg-violet-50 text-violet-800 ring-violet-600/20 dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/20', 'bar' => 'bg-violet-500', 'icon' => 'bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300'],
         'rose' => ['badge' => 'bg-rose-50 text-rose-800 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/20', 'bar' => 'bg-rose-500', 'icon' => 'bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300'],
+        'indigo' => ['badge' => 'bg-indigo-50 text-indigo-800 ring-indigo-600/20 dark:bg-indigo-400/10 dark:text-indigo-300 dark:ring-indigo-400/20', 'bar' => 'bg-indigo-500', 'icon' => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300'],
         'gray' => ['badge' => 'bg-gray-50 text-gray-700 ring-gray-600/20 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10', 'bar' => 'bg-gray-500', 'icon' => 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-300'],
     ];
 
     $sections = [
         'thin' => ['label' => 'Faible concurrence', 'tone' => 'amber', 'icon' => 'thumb-up', 'when' => 'Date', 'intro' => 'Un seul soumissionnaire enregistré, un résultat infructueux ou une relance écrite, sur six mois.', 'items' => $report['thin'], 'empty' => $report['empty_thin']],
         'open' => ['label' => 'Candidater maintenant', 'tone' => 'emerald', 'icon' => 'calendar', 'when' => 'Date limite', 'intro' => 'Avis dont la date limite écrite n’est pas passée et qui reprennent une ligne du profil.', 'items' => $report['open'], 'empty' => $report['empty_open']],
+        ...($close === null ? [] : [
+            'close' => ['label' => 'Proches du métier', 'tone' => 'indigo', 'icon' => 'spark', 'when' => 'Date limite', 'intro' => 'Avis ouverts rapprochés du profil par le sens du texte, même sans mot du profil en commun.', 'items' => $close, 'empty' => 'Aucun avis ouvert assez proche du profil.'],
+        ]),
         'upcoming' => ['label' => 'Marchés à venir', 'tone' => 'sky', 'icon' => 'document', 'when' => 'Date', 'intro' => 'Plans de passation des douze derniers mois, et acheteurs vus au moins deux fois sur six mois.', 'items' => $report['upcoming'], 'empty' => $report['empty_upcoming']],
         'axes' => ['label' => 'Axes de développement', 'tone' => 'violet', 'icon' => 'spark', 'when' => 'Date', 'intro' => 'Ce que les marchés peu concurrentiels demandent et que le profil ne couvre pas encore.', 'items' => $report['axes'], 'empty' => $report['empty_axes']],
         'constraints' => ['label' => 'Contraintes de paiement', 'tone' => 'rose', 'icon' => 'bell', 'when' => 'Date', 'intro' => 'Retards de paiement enregistrés pour '.$company->name.'.', 'items' => $report['constraints'], 'empty' => $report['empty_constraints']],

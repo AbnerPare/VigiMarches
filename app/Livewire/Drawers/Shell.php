@@ -6,10 +6,15 @@ namespace App\Livewire\Drawers;
 
 use App\Models\Company;
 use App\Models\Notice;
+use App\Services\Qualification\CompanyDirectory;
 use App\Services\Search\NoticeSearch;
+use App\Services\Search\SemanticIndex;
+use App\Support\DrawerStack;
+use App\Support\EmbeddingCatalog;
 use App\Support\NoticeRelations;
-use App\Support\Vectors;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
@@ -21,6 +26,14 @@ use Livewire\Component;
 class Shell extends Component
 {
     private const SIMILAR = 'similar';
+
+    private const SIMILAR_OUTCOMES = 'similar_outcomes';
+
+    private const SIMILAR_RESPONSES = 'similar_responses';
+
+    private const CLOSE_PANELS = [self::SIMILAR, self::SIMILAR_OUTCOMES, self::SIMILAR_RESPONSES];
+
+    private const CLOSE_LIMIT = 8;
 
     public ?int $noticeId = null;
 
@@ -82,7 +95,7 @@ class Shell extends Component
 
     public function toggleNoticeLinked(string $panel): void
     {
-        if ($panel !== self::SIMILAR && ! array_key_exists($panel, NoticeRelations::panels())) {
+        if (! in_array($panel, self::CLOSE_PANELS, true) && ! array_key_exists($panel, NoticeRelations::panels())) {
             return;
         }
 
@@ -95,10 +108,10 @@ class Shell extends Component
             return;
         }
 
-        $this->noticeLinked[] = $panel;
+        $this->noticeLinked = DrawerStack::open($this->noticeLinked, $panel);
     }
 
-    public function render(NoticeSearch $search): View
+    public function render(NoticeSearch $search, SemanticIndex $index, CompanyDirectory $companies): View
     {
         $notice = $this->noticeId === null || ! NoticeRelations::canView()
             ? null
@@ -118,33 +131,44 @@ class Shell extends Component
         }
 
         $panels = $notice === null ? [] : NoticeRelations::panels();
-        $similar = $notice === null ? null : $this->similarNotices($search, $notice);
+        $close = $notice === null ? [] : $this->closeRecords($search, $index, $companies, $notice);
         $this->noticeLinked = array_values(array_filter(
             $this->noticeLinked,
-            static fn (string $open): bool => array_key_exists($open, $panels) || ($open === self::SIMILAR && $similar !== null),
+            static fn (string $open): bool => array_key_exists($open, $panels) || ($close[$open] ?? null) !== null,
         ));
 
         return view('livewire.drawers.shell', [
             'notice' => $notice,
             'company' => $company,
             'panels' => $panels,
-            'similar' => $similar,
-            'relations' => $notice === null ? [] : NoticeRelations::load($notice->id),
+            'close' => $close,
+            'relations' => $notice === null ? [] : NoticeRelations::load($notice->id, $companies->current()->id),
             'canOpenUsers' => Gate::allows('comptes.lire'),
         ]);
     }
 
     /**
-     * Null when the notice has no vector yet: the panel is then not offered.
+     * Records close in meaning to the notice, per panel. A null panel is not offered:
+     * no vector yet, type switched off, or no permission to read it.
      *
-     * @return Collection<int, Notice>|null
+     * @return array<string, Collection<int, Model>|null>
      */
-    private function similarNotices(NoticeSearch $search, Notice $notice): ?Collection
+    private function closeRecords(NoticeSearch $search, SemanticIndex $index, CompanyDirectory $companies, Notice $notice): array
     {
-        if (! Vectors::available() || $notice->embedding === null) {
-            return null;
+        if (! $index->has($notice)) {
+            return [];
         }
 
-        return $search->similar($notice, 8);
+        $companyId = (int) $companies->current()->id;
+
+        return [
+            self::SIMILAR => $search->similar($notice, self::CLOSE_LIMIT),
+            self::SIMILAR_OUTCOMES => Gate::allows('resultats.lire')
+                ? $index->similar($notice, EmbeddingCatalog::OUTCOME, self::CLOSE_LIMIT, $companyId)
+                : null,
+            self::SIMILAR_RESPONSES => Gate::allows('reponses.lire')
+                ? $index->similar($notice, EmbeddingCatalog::RESPONSE, self::CLOSE_LIMIT, $companyId, fn (Builder $query) => $query->with('notice'))
+                : null,
+        ];
     }
 }

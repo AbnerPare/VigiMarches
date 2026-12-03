@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Concerns;
 
+use App\Support\DrawerStack;
 use App\Support\NoticeRelations;
 
 /**
@@ -37,7 +38,8 @@ trait WithRecordDrawer
             return;
         }
 
-        $this->linked[] = $panel;
+        $this->linked = DrawerStack::open($this->linked, $panel);
+        $this->forgetClosedRelated();
     }
 
     public function closeLinked(string $panel): void
@@ -61,13 +63,20 @@ trait WithRecordDrawer
         $this->related = ['type' => $type, 'id' => $id];
 
         if (! in_array($type, $this->linked, true)) {
-            $this->linked[] = $type;
+            $this->linked = DrawerStack::open($this->linked, $type);
         }
     }
 
     public function closeRelated(): void
     {
         $this->related = null;
+    }
+
+    private function forgetClosedRelated(): void
+    {
+        if ($this->related !== null && ! in_array($this->related['type'] ?? null, $this->linked, true)) {
+            $this->related = null;
+        }
     }
 
     public function showNotice(int $noticeId): void

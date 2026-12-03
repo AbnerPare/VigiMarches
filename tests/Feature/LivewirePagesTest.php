@@ -6,20 +6,20 @@ use App\Livewire\Accounts\Board as AccountsBoard;
 use App\Livewire\Competitors\Board as CompetitorsBoard;
 use App\Livewire\Drawers\GroupPanel;
 use App\Livewire\Drawers\UserPanel;
-use App\Livewire\Settings\Board as SettingsBoard;
-use App\Models\User;
-use App\Models\UserGroup;
-use App\Support\Access;
 use App\Livewire\Notices\Board as NoticesBoard;
 use App\Livewire\OrganizationSelect;
 use App\Livewire\Qualification\Board as QualificationBoard;
+use App\Livewire\Settings\Board as SettingsBoard;
 use App\Models\Company;
 use App\Models\Notice;
 use App\Models\Qualification;
+use App\Models\User;
+use App\Models\UserGroup;
 use App\Services\Qualification\CompanyDirectory;
+use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ActsAsAdministrator;
 use Livewire\Livewire;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\TestCase;
 
 class LivewirePagesTest extends TestCase
@@ -102,7 +102,7 @@ class LivewirePagesTest extends TestCase
             ->assertSee('Les permissions sont enregistrées.');
 
         $admin = auth()->user();
-        $user = User::factory()->create(['role' => $group->slug]);
+        $user = User::factory()->create(['group_id' => $group->id]);
 
         $this->assertTrue(Access::allows($user, 'avis.lire'));
         $this->assertFalse(Access::allows($user, 'coffre.lire'));
@@ -133,7 +133,7 @@ class LivewirePagesTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'awa@filinfo.test',
-            'role' => 'lecteur',
+            'group_id' => UserGroup::idFor('lecteur'),
         ]);
 
         User::factory()->count(15)->create();
@@ -144,7 +144,7 @@ class LivewirePagesTest extends TestCase
     public function test_related_drawers_edit_a_member_and_a_group(): void
     {
         $reader = UserGroup::query()->where('slug', 'lecteur')->firstOrFail();
-        $member = User::factory()->create(['role' => $reader->slug, 'group_id' => $reader->id]);
+        $member = User::factory()->create(['group_id' => $reader->id]);
 
         Livewire::test(SettingsBoard::class)
             ->call('showMembers', $reader->id)

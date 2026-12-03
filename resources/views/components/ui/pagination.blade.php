@@ -35,7 +35,7 @@
                     </div>
                 </div>
             @endif
-            @if ($paginator->total() > 0)
+            @if ($paginator->total() > 0 && $paginator->firstItem() !== null)
                 <p>{{ __('ui.page_range', ['first' => $number($paginator->firstItem()), 'last' => $number($paginator->lastItem()), 'total' => $number($paginator->total())]) }}</p>
             @endif
         </div>

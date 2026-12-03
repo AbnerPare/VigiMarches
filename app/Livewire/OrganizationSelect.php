@@ -42,8 +42,11 @@ class OrganizationSelect extends Component
 
     public function render(CompanyDirectory $companies): View
     {
+        $choices = $companies->choices(auth()->user());
+
         return view('livewire.organization-select', [
-            'companies' => $companies->choices(auth()->user()),
+            'companies' => $choices,
+            'logoUrl' => $choices->firstWhere('id', $this->companyId)?->logoUrl(),
         ]);
     }
 }

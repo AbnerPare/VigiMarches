@@ -7,9 +7,11 @@ namespace App\Livewire\Settings;
 use App\Enums\UserRole;
 use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithResponsiveLists;
+use App\Models\Company;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Support\Access;
+use App\Support\DrawerStack;
 use App\Support\GroupGrants;
 use App\Support\ListLayout;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -185,7 +187,23 @@ class Board extends Component
             return;
         }
 
-        $this->linked[] = $panel;
+        $this->pushLinked($panel);
+    }
+
+    /**
+     * Open a linked drawer within DrawerStack::MAX; the member drawer closes first when room is short.
+     */
+    private function pushLinked(string $panel): void
+    {
+        $this->linked = DrawerStack::open($this->linked, $panel);
+
+        if ($this->related !== null && 1 + count($this->linked) + 1 > DrawerStack::MAX) {
+            $this->related = null;
+        }
+
+        if (! in_array('users', $this->linked, true)) {
+            $this->related = null;
+        }
     }
 
     public function closeLinked(string $panel): void
@@ -213,6 +231,7 @@ class Board extends Component
         }
 
         $this->related = ['type' => $type, 'id' => $id];
+        $this->linked = DrawerStack::trim($this->linked, 1, ['users']);
     }
 
     public function closeRelated(): void
@@ -246,7 +265,7 @@ class Board extends Component
         }
 
         if (! in_array($panel, $this->linked, true)) {
-            $this->linked[] = $panel;
+            $this->pushLinked($panel);
         }
     }
 
@@ -287,13 +306,13 @@ class Board extends Component
 
         $group = UserGroup::query()->findOrFail($groupId);
 
-        if ($group->protected) {
-            $this->status = __('messages.group_admin_locked');
+        if ($group->isPermanent()) {
+            $this->status = __($group->protected ? 'messages.group_admin_locked' : 'messages.group_signup_locked');
 
             return;
         }
 
-        $used = User::query()->where('group_id', $group->id)->orWhere('role', $group->slug)->exists();
+        $used = User::query()->where('group_id', $group->id)->exists();
 
         if ($used) {
             $this->status = __('messages.group_in_use');
@@ -405,13 +424,14 @@ class Board extends Component
                 'groupCount' => UserGroup::query()->count(),
                 'permissionCount' => $catalogueSize,
                 'userCount' => User::query()->count(),
+                'companyCount' => Company::query()->count(),
             ],
             'permissionRows' => $this->section === 'permissions' ? $this->permissionRows() : null,
             'groups' => (clone $groups)->paginate($this->perPageFor('groupes'), pageName: 'groupes'),
             'modules' => Access::modules(),
             'moduleGroups' => Access::moduleGroups(),
             'actions' => Access::actions(),
-            'counts' => User::query()->selectRaw('role, count(*) as total')->groupBy('role')->pluck('total', 'role'),
+            'counts' => User::query()->selectRaw('group_id, count(*) as total')->groupBy('group_id')->pluck('total', 'group_id'),
             'selected' => UserGroup::query()->withCount(['permissions', 'users'])->find($this->selectedGroupId),
             'members' => User::query()->where('group_id', $this->selectedGroupId)->orderBy('name')->get(['id', 'name', 'email']),
         ]);

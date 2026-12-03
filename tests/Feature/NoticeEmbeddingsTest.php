@@ -4,10 +4,17 @@ namespace Tests\Feature;
 
 use App\Livewire\Drawers\Shell;
 use App\Livewire\HeaderSearch;
+use App\Models\BidResponse;
+use App\Models\Company;
 use App\Models\Notice;
+use App\Models\Outcome;
+use App\Models\Regulation;
 use App\Services\Ai\Embedder;
 use App\Services\Search\NoticeSearch;
+use App\Services\Search\SemanticIndex;
+use App\Support\EmbeddingCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
 use Livewire\Livewire;
 use OpenAI\Contracts\ClientContract;
 use OpenAI\Resources\Embeddings;
@@ -73,7 +80,7 @@ class NoticeEmbeddingsTest extends TestCase
     public function test_search_falls_back_to_written_words_without_vectors(): void
     {
         config(['vigimarches.ai.embedding_model' => 'bge', 'openai.api_key' => 'cle']);
-        $client = new ClientFake();
+        $client = new ClientFake;
         $this->app->instance(ClientContract::class, $client);
 
         Notice::query()->create(['fingerprint' => 'ref:A', 'kind' => 'avis', 'object' => 'Gardiennage des locaux']);
@@ -88,6 +95,49 @@ class NoticeEmbeddingsTest extends TestCase
             ->set('q', 'mobilier')
             ->assertSee('Mobilier de bureau')
             ->assertDontSee('Gardiennage des locaux');
+    }
+
+    public function test_each_record_type_sends_only_its_describing_fields(): void
+    {
+        $regulation = new Regulation(['title' => 'Code des marchés', 'source' => 'ARCOP', 'summary' => 'Délais de recours', 'body' => 'Article 1']);
+        $outcome = new Outcome(['object' => 'Gardiennage', 'authority' => 'ENSP', 'winner_name' => 'SOGES', 'result' => 'attribue']);
+        $response = new BidResponse(['title' => 'Offre gardiennage', 'source_text' => 'Texte de l’avis', 'document_path' => 'reponses/secret.pdf']);
+        $company = new Company(['name' => 'Filinfo', 'profile' => ['domains' => ['communication'], 'keywords' => ['radio', ''], 'regions' => ['Centre']]]);
+
+        $this->assertSame("Code des marchés\nSource : ARCOP\nRésumé : Délais de recours\nArticle 1", $regulation->embeddingText());
+        $this->assertSame("Gardiennage\nAutorité contractante : ENSP\nAttributaire : SOGES", $outcome->embeddingText());
+        $this->assertSame("Offre gardiennage\nTexte de l’avis", $response->embeddingText());
+        $this->assertStringNotContainsString('secret', $response->embeddingText());
+        $this->assertSame("Domaines : communication\nMots-clés : radio", $company->embeddingText());
+        $this->assertSame('', (new Regulation)->embeddingText());
+    }
+
+    public function test_responses_are_embedded_only_when_allowed(): void
+    {
+        config(['vigimarches.ai.embedding_private' => false]);
+
+        $this->assertNotContains(EmbeddingCatalog::RESPONSE, EmbeddingCatalog::enabled());
+        $this->assertContains(EmbeddingCatalog::NOTICE, EmbeddingCatalog::enabled());
+        $this->assertTrue(EmbeddingCatalog::isPrivate(EmbeddingCatalog::RESPONSE));
+
+        config(['vigimarches.ai.embedding_private' => true]);
+
+        $this->assertSame(EmbeddingCatalog::all(), EmbeddingCatalog::enabled());
+        $this->assertSame(EmbeddingCatalog::OUTCOME, EmbeddingCatalog::typeOf(new Outcome));
+    }
+
+    public function test_the_command_refuses_an_unknown_type(): void
+    {
+        $this->artisan('vigimarches:embeddings', ['--type' => ['notice', 'cv']])
+            ->expectsOutputToContain('Type inconnu : cv')
+            ->assertExitCode(2);
+    }
+
+    public function test_company_records_are_never_compared_across_companies(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        app(SemanticIndex::class)->nearest(EmbeddingCatalog::OUTCOME, [1.0, 0.0], 5);
     }
 
     public function test_the_similar_panel_is_offered_only_with_vectors(): void

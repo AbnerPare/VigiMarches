@@ -11,6 +11,7 @@ use App\Models\Notice;
 use App\Models\Outcome;
 use App\Models\Participation;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Concurrence observée sur six mois, à partir des participations et des résultats enregistrés.
@@ -190,7 +191,7 @@ class OpportunityReader
     /**
      * @param  iterable<int, Notice>  $notices
      * @param  array<string, list<Notice>>  $noticesByKey
-     * @param  \Illuminate\Support\Collection<string, Buyer>  $buyers
+     * @param  Collection<string, Buyer>  $buyers
      * @param  list<string>  $profileRegions
      * @param  list<string>  $domainLines
      * @return list<array<string, mixed>>

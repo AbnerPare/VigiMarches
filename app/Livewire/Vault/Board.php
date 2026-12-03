@@ -13,6 +13,7 @@ use App\Models\VaultItem;
 use App\Models\VaultReminder;
 use App\Services\Qualification\CompanyDirectory;
 use App\Support\ListLayout;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -76,7 +77,7 @@ class Board extends Component
     {
         Gate::authorize('coffre.ecrire');
 
-        $item = VaultItem::query()->findOrFail($itemId);
+        $item = $this->ownItems()->findOrFail($itemId);
         $this->editingId = $item->id;
         $this->kind = $item->kind;
         $this->label = $item->label;
@@ -106,7 +107,7 @@ class Board extends Component
         $this->file = null;
 
         if ($this->editingId === null) {
-            $this->editingId = VaultItem::query()->latest('id')->value('id');
+            $this->editingId = $this->ownItems()->latest('id')->value('id');
         }
     }
 
@@ -114,7 +115,7 @@ class Board extends Component
     {
         Gate::authorize('coffre.supprimer');
 
-        $item = VaultItem::query()->findOrFail($itemId);
+        $item = $this->ownItems()->findOrFail($itemId);
         $item->delete();
         $this->status = 'L’élément est supprimé.';
 
@@ -164,6 +165,16 @@ class Board extends Component
                 'status' => ['label' => __('ui.status'), 'min' => 9],
             ]),
         ];
+    }
+
+    /**
+     * Vault items of the current company: records of other companies stay out of reach.
+     *
+     * @return Builder<VaultItem>
+     */
+    private function ownItems(): Builder
+    {
+        return VaultItem::query()->where('company_id', app(CompanyDirectory::class)->current()->id);
     }
 
     public function render(CompanyDirectory $companies): View

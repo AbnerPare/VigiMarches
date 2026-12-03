@@ -1,10 +1,17 @@
 <?php
 
 return [
+    'company_created' => 'L’entreprise est créée.',
+    'company_saved' => 'L’entreprise est enregistrée.',
+    'company_deleted' => 'L’entreprise est supprimée.',
+    'company_logo_removed' => 'Le logo est retiré.',
+    'company_default_locked' => 'L’entreprise principale ne peut pas être supprimée.',
+    'company_in_use' => 'Cette entreprise a des comptes ou des dossiers. Elle ne peut pas être supprimée.',
     'group_created' => 'Le groupe est créé.',
     'group_saved' => 'Le groupe est enregistré.',
     'group_exists' => 'Ce groupe existe déjà.',
     'group_admin_locked' => 'Le groupe Administrateur ne peut pas être supprimé.',
+    'group_signup_locked' => 'Le groupe Lecteur reçoit les inscriptions publiques et ne peut pas être supprimé.',
     'group_in_use' => 'Ce groupe a des comptes. Déplacez-les avant de le supprimer.',
     'group_deleted' => 'Le groupe est supprimé.',
     'group_admin_permissions' => 'Le groupe Administrateur garde toutes les permissions.',

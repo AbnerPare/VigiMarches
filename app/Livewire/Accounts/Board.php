@@ -267,7 +267,7 @@ class Board extends Component
                         ->orWhereRaw('lower(email) like ?', [$term]);
                 });
             })
-            ->when($this->group !== '', fn ($query) => $query->where('role', $this->group))
+            ->when($this->group !== '', fn ($query) => $query->whereRelation('group', 'slug', $this->group))
             ->orderBy('name')
             ->paginate($this->perPageFor('utilisateurs'), pageName: 'utilisateurs');
 

@@ -27,6 +27,196 @@
         document.documentElement.classList.toggle('vm-drawer-locked', openDrawers.size > 0);
     }
 
+    /* Widths between drawers: one flex-grow per drawer key, kept per screen. */
+    const SIZE_PREFIX = 'vigimarches-drawer-sizes:';
+    const MIN_PANEL_WIDTH = 288;
+    const KEY_STEP = 24;
+
+    function readSizes(key) {
+        try {
+            const sizes = JSON.parse(localStorage.getItem(SIZE_PREFIX + key) || '{}');
+
+            return sizes && typeof sizes === 'object' && ! Array.isArray(sizes) ? sizes : {};
+        } catch (error) {
+            return {};
+        }
+    }
+
+    function writeSizes(key, sizes) {
+        try {
+            if (Object.keys(sizes).length === 0) {
+                localStorage.removeItem(SIZE_PREFIX + key);
+            } else {
+                localStorage.setItem(SIZE_PREFIX + key, JSON.stringify(sizes));
+            }
+        } catch (error) {
+            // Private mode or full storage: the widths last until the page reloads.
+        }
+    }
+
+    function sizeKeyOf(root) {
+        return root.dataset.drawerSizeKey || 'default';
+    }
+
+    function panelsOf(root) {
+        const row = root.querySelector('[data-drawer-panels]');
+
+        return row ? Array.from(row.querySelectorAll(':scope > .vm-drawer__panel')) : [];
+    }
+
+    function sizesOf(root) {
+        root._vmSizes ??= readSizes(sizeKeyOf(root));
+
+        return root._vmSizes;
+    }
+
+    function applySizes(root) {
+        const sizes = sizesOf(root);
+        const panels = panelsOf(root);
+        const known = panels
+            .map((panel) => Number(sizes[panel.dataset.drawerKey]))
+            .filter((value) => Number.isFinite(value) && value > 0);
+        const fallback = known.length > 0 ? known.reduce((sum, value) => sum + value, 0) / known.length : null;
+
+        panels.forEach((panel) => {
+            const stored = Number(sizes[panel.dataset.drawerKey]);
+            const grow = Number.isFinite(stored) && stored > 0 ? stored : fallback;
+            const next = grow === null ? '' : String(Math.round(grow * 100) / 100);
+
+            if (panel.style.getPropertyValue('--vm-panel-grow') === next) {
+                return;
+            }
+
+            if (next === '') {
+                panel.style.removeProperty('--vm-panel-grow');
+            } else {
+                panel.style.setProperty('--vm-panel-grow', next);
+            }
+        });
+
+        root.querySelectorAll('[data-drawer-resize]').forEach((handle) => {
+            const panel = handle.closest('.vm-drawer__panel');
+            const index = panels.indexOf(panel);
+            const hasNeighbour = index !== -1 && index < panels.length - 1;
+
+            handle.hidden = ! hasNeighbour;
+
+            if (hasNeighbour) {
+                const left = panel.getBoundingClientRect().width;
+                const right = panels[index + 1].getBoundingClientRect().width;
+                const share = left + right > 0 ? Math.round(left / (left + right) * 100) : 50;
+
+                if (handle.getAttribute('aria-valuenow') !== String(share)) {
+                    handle.setAttribute('aria-valuemin', '0');
+                    handle.setAttribute('aria-valuemax', '100');
+                    handle.setAttribute('aria-valuenow', String(share));
+                }
+            }
+        });
+    }
+
+    /**
+     * Move the border between a drawer and the next one by `delta` pixels, both staying usable.
+     */
+    function resizeBetween(root, panels, widths, index, delta) {
+        const pair = widths[index] + widths[index + 1];
+        const minimum = Math.min(MIN_PANEL_WIDTH, pair / 2);
+        const left = Math.max(minimum, Math.min(pair - minimum, widths[index] + delta));
+        const sizes = sizesOf(root);
+
+        panels.forEach((panel, position) => {
+            const width = position === index ? left : position === index + 1 ? pair - left : widths[position];
+            sizes[panel.dataset.drawerKey] = Math.max(1, Math.round(width));
+        });
+
+        applySizes(root);
+    }
+
+    function resizeContext(handle) {
+        const root = handle.closest('[data-vm-drawer]');
+        const panel = handle.closest('.vm-drawer__panel');
+
+        if (! root || ! panel) {
+            return null;
+        }
+
+        const panels = panelsOf(root);
+        const index = panels.indexOf(panel);
+
+        if (index === -1 || index >= panels.length - 1) {
+            return null;
+        }
+
+        return { root, panels, index, widths: panels.map((item) => item.getBoundingClientRect().width) };
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+        const handle = event.target.closest?.('[data-drawer-resize]');
+
+        if (! handle || event.button !== 0) {
+            return;
+        }
+
+        const context = resizeContext(handle);
+
+        if (! context) {
+            return;
+        }
+
+        event.preventDefault();
+        const startX = event.clientX;
+        handle.classList.add('vm-drawer__resize--active');
+        document.documentElement.classList.add('vm-drawer-resizing');
+
+        const onMove = (move) => {
+            resizeBetween(context.root, context.panels, context.widths, context.index, move.clientX - startX);
+        };
+        const onEnd = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            handle.classList.remove('vm-drawer__resize--active');
+            document.documentElement.classList.remove('vm-drawer-resizing');
+            writeSizes(sizeKeyOf(context.root), sizesOf(context.root));
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        const handle = event.target.closest?.('[data-drawer-resize]');
+
+        if (! handle || ! ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+            return;
+        }
+
+        const context = resizeContext(handle);
+
+        if (! context) {
+            return;
+        }
+
+        event.preventDefault();
+        const step = (event.shiftKey ? 4 : 1) * KEY_STEP;
+        resizeBetween(context.root, context.panels, context.widths, context.index, event.key === 'ArrowLeft' ? -step : step);
+        writeSizes(sizeKeyOf(context.root), sizesOf(context.root));
+    });
+
+    document.addEventListener('dblclick', (event) => {
+        const handle = event.target.closest?.('[data-drawer-resize]');
+        const root = handle?.closest('[data-vm-drawer]');
+
+        if (! root) {
+            return;
+        }
+
+        root._vmSizes = {};
+        writeSizes(sizeKeyOf(root), {});
+        applySizes(root);
+    });
+
     function registerDrawer(Alpine) {
         Alpine.data('vmDrawer', (config = {}) => ({
             uid: 'vm-drawer-' + (++sequence),
@@ -62,11 +252,25 @@
                     });
                     this._fieldObserver.observe(body, { childList: true, subtree: true });
                 }
+
+                const row = this.$root.querySelector('[data-drawer-panels]');
+
+                if (row) {
+                    // Livewire morphs drop the inline widths; put them back before the next paint.
+                    this._sizeObserver = new MutationObserver((mutations) => {
+                        if (mutations.some((mutation) => mutation.target === row || mutation.target.parentElement === row)) {
+                            applySizes(this.$root);
+                        }
+                    });
+                    this._sizeObserver.observe(row, { childList: true, attributes: true, attributeFilter: ['style', 'data-drawer-key'], subtree: true });
+                    this.$nextTick(() => applySizes(this.$root));
+                }
             },
 
             destroy() {
                 window.removeEventListener('vm-drawer-preference', this._onPreference);
                 this._fieldObserver?.disconnect();
+                this._sizeObserver?.disconnect();
                 openDrawers.delete(this.uid);
                 syncScrollLock();
             },

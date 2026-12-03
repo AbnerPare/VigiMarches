@@ -8,10 +8,14 @@ use App\Models\Company;
 use App\Models\Notice;
 use App\Models\Qualification;
 use App\Services\Opportunities\OpportunityReader;
+use App\Services\Search\SemanticIndex;
 
 class RelevanceScorer
 {
-    public function __construct(private OpportunityReader $opportunities) {}
+    public function __construct(
+        private OpportunityReader $opportunities,
+        private SemanticIndex $index,
+    ) {}
 
     public function propose(Notice $notice, Company $company): Qualification
     {
@@ -43,6 +47,12 @@ class RelevanceScorer
 
         if ($amount['text'] !== null) {
             $justification .= ' '.$amount['text'];
+        }
+
+        $proximity = $this->index->proximity($notice, $company);
+
+        if ($proximity !== null) {
+            $justification .= ' Proximité de sens avec le profil : '.$proximity.' %.';
         }
 
         $chance = $this->opportunities->chance($notice, $company);

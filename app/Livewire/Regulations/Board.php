@@ -9,6 +9,9 @@ use App\Livewire\Concerns\CallsPageAction;
 use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\Regulation;
+use App\Services\Qualification\CompanyDirectory;
+use App\Services\Search\SemanticIndex;
+use App\Support\EmbeddingCatalog;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -34,6 +37,15 @@ class Board extends Component
     public string $obligations = '';
 
     public string $body = '';
+
+    /** A question in plain words, answered with the texts closest in meaning. */
+    public string $question = '';
+
+    private const QUESTION_MIN = 3;
+
+    private const QUESTION_MAX = 300;
+
+    private const ANSWERS = 5;
 
     public function mount(): void
     {
@@ -103,10 +115,17 @@ class Board extends Component
         ]);
     }
 
-    public function render(): View
+    public function render(SemanticIndex $index, CompanyDirectory $companies): View
     {
+        $searchable = $index->enabled(EmbeddingCatalog::REGULATION);
+        $question = trim($this->question);
+
         return view('livewire.regulations.board', [
             'texts' => Regulation::query()->latest('id')->paginate($this->perPageFor('textes'), pageName: 'textes'),
+            'searchable' => $searchable,
+            'answers' => $searchable && mb_strlen($question) >= self::QUESTION_MIN
+                ? $index->search(EmbeddingCatalog::REGULATION, mb_substr($question, 0, self::QUESTION_MAX), self::ANSWERS, (int) $companies->current()->id)
+                : null,
         ]);
     }
 }

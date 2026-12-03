@@ -38,6 +38,7 @@ class Access
             'opportunites' => __('nav.opportunites'),
             'acheteurs' => __('nav.acheteurs'),
             'relais' => __('nav.relais'),
+            'entreprises' => __('nav.entreprises'),
             'comptes' => __('nav.comptes'),
             'parametres' => __('nav.parametres'),
         ];
@@ -54,7 +55,7 @@ class Access
             'reponse' => ['decision', 'coffre', 'reponses', 'travail'],
             'suivi' => ['resultats', 'execution', 'conformite'],
             'reseau' => ['abonnes', 'concurrents', 'opportunites', 'acheteurs', 'relais'],
-            'systeme' => ['comptes', 'parametres'],
+            'systeme' => ['entreprises', 'comptes', 'parametres'],
         ];
     }
 
@@ -100,7 +101,7 @@ class Access
     public static function defaultGrants(): array
     {
         $read = ['pilotage', 'intelligence', 'avis', 'qualification', 'revue', 'textes', 'decision', 'coffre', 'reponses', 'travail', 'resultats', 'execution', 'conformite', 'abonnes', 'concurrents', 'opportunites', 'acheteurs'];
-        $write = ['qualification', 'revue', 'coffre', 'reponses', 'travail', 'textes', 'resultats', 'execution', 'abonnes', 'concurrents', 'acheteurs'];
+        $write = ['qualification', 'intelligence', 'revue', 'coffre', 'reponses', 'travail', 'textes', 'resultats', 'execution', 'abonnes', 'concurrents', 'acheteurs'];
         $validate = ['qualification', 'revue', 'decision', 'reponses', 'textes', 'abonnes', 'conformite', 'relais'];
 
         return [
@@ -158,7 +159,7 @@ class Access
             'administrer' => $has('parametres', 'ecrire') || $has('comptes', 'ecrire') || $has('avis', 'ecrire'),
             'valider' => collect(array_keys(self::modules()))->contains(fn (string $module): bool => $has($module, 'valider')),
             'contribuer' => collect(array_keys(self::modules()))->contains(
-                fn (string $module): bool => $has($module, 'ecrire') && ! in_array($module, ['comptes', 'parametres', 'relais'], true),
+                fn (string $module): bool => $has($module, 'ecrire') && ! in_array($module, ['entreprises', 'comptes', 'parametres', 'relais'], true),
             ),
             'relais' => $has('relais', 'lire') || $has('relais', 'ecrire'),
             'voir' => collect(['pilotage', 'intelligence', 'avis', 'qualification', 'revue', 'textes', 'decision', 'coffre', 'reponses', 'travail', 'resultats', 'execution', 'conformite', 'abonnes', 'concurrents', 'opportunites', 'acheteurs'])

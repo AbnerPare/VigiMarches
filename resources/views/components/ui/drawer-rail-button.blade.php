@@ -27,11 +27,11 @@
         @endif
     @endif
     {{ $attributes->class($classes) }}
-    title="{{ $label }}"
     aria-label="{{ $label }}{{ filled($count) ? ' ('.$count.')' : '' }}"
 >
     <x-ui.icon :name="$icon" class="size-5 shrink-0" />
     @if (filled($count) && (int) $count > 0)
         <span class="vm-drawer__rail-count" aria-hidden="true">{{ $count }}</span>
     @endif
+    <span class="vm-drawer__rail-tip" role="tooltip" aria-hidden="true">{{ $label }}</span>
 </{{ $tag }}>

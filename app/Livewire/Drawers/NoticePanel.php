@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Drawers;
 
 use App\Models\Notice;
+use App\Services\Qualification\CompanyDirectory;
 use App\Support\NoticeRelations;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -27,7 +28,7 @@ class NoticePanel extends Component
             ?? abort(404);
     }
 
-    public function render(): View
+    public function render(CompanyDirectory $companies): View
     {
         Gate::authorize('avis.lire');
 
@@ -35,7 +36,7 @@ class NoticePanel extends Component
 
         return view('livewire.drawers.notice-panel', [
             'notice' => $notice,
-            ...NoticeRelations::load($notice->id),
+            ...NoticeRelations::load($notice->id, $companies->current()->id),
         ]);
     }
 }

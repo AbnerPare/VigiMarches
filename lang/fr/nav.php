@@ -20,6 +20,7 @@ return [
     'opportunites' => 'Opportunités',
     'acheteurs' => 'Acheteurs',
     'relais' => 'Relais',
+    'entreprises' => 'Entreprises',
     'comptes' => 'Utilisateurs',
     'parametres' => 'Paramètres',
     'profile' => 'Profil',

@@ -43,6 +43,7 @@ return [
             'input_cents_per_million' => 0,
             'output_cents_per_million' => 0,
             'tasks' => ['qualification', 'extraction', 'classement'],
+            'daily_calls' => (int) env('GEMINI_DAILY_CALLS', 200),
         ],
         'haiku' => [
             'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
@@ -54,13 +55,18 @@ return [
             'reviews_per_year' => 365,
             'redactions_per_year' => 52,
             'tasks' => ['revue', 'reponse', 'reglementation'],
+            'daily_calls' => (int) env('ANTHROPIC_DAILY_CALLS', 50),
         ],
+        // Notices sent per company and per run of the pre-qualification.
+        'prequalification_batch' => (int) env('AI_PREQUALIFICATION_BATCH', 20),
         'fast_model' => env('INFOMANIAK_AI_MODEL_FAST'),
         'large_model' => env('INFOMANIAK_AI_MODEL_LARGE'),
         'embedding_model' => env('INFOMANIAK_AI_EMBEDDING_MODEL'),
         'embedding_batch' => (int) env('INFOMANIAK_AI_EMBEDDING_BATCH', 32),
-        // Cosine distance beyond which a notice is no longer considered close (0 = identical, 2 = opposite).
+        // Cosine distance beyond which a record is no longer considered close (0 = identical, 2 = opposite).
         'embedding_max_distance' => (float) env('INFOMANIAK_AI_EMBEDDING_MAX_DISTANCE', 0.5),
+        // Responses are company work: they are embedded only when the model runs on a server you control.
+        'embedding_private' => (bool) env('INFOMANIAK_AI_EMBEDDING_PRIVATE', false),
         'vision_model' => env('INFOMANIAK_AI_VISION_MODEL'),
         'whisper_model' => env('INFOMANIAK_AI_WHISPER_MODEL'),
         'monthly_limit' => env('INFOMANIAK_AI_MONTHLY_LIMIT'),

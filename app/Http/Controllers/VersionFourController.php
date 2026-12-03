@@ -149,7 +149,7 @@ class VersionFourController extends Controller
     public function storeAppeal(Request $request, CompanyDirectory $companies, DossierWriter $writer): RedirectResponse
     {
         $data = $request->validate([
-            'outcome_id' => ['nullable', 'exists:outcomes,id'],
+            'outcome_id' => ['nullable', Rule::exists('outcomes', 'id')->where('company_id', $companies->current()->id)],
             'title' => ['required', 'string', 'max:180'],
             'article' => ['nullable', 'string', 'max:180'],
             'proof' => ['nullable', 'string', 'max:5000'],

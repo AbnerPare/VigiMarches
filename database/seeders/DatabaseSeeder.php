@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Models\UserGroup;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -18,7 +19,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Administrateur Filinfo',
                 'password' => 'password',
-                'role' => UserRole::Administrateur,
+                'group_id' => UserGroup::idFor(UserRole::Administrateur),
                 'email_verified_at' => now(),
             ],
         );

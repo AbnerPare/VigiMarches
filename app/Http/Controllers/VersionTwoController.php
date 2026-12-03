@@ -52,7 +52,7 @@ class VersionTwoController extends Controller
         ]);
 
         $company = $companies->current();
-        $others = Decision::query()
+        $others = Decision::acrossCompanies()
             ->where('notice_id', $data['notice_id'])
             ->where('company_id', '!=', $company->id)
             ->where('choice', 'repondre')
@@ -273,12 +273,9 @@ class VersionTwoController extends Controller
         return redirect('/reponses')->with('status', 'Le registre d’inscription est à jour.');
     }
 
-    public function work(CompanyDirectory $companies): View
+    public function work(): View
     {
-        return view('suite.travail', [
-            'tasks' => WorkTask::query()->with('notice')->orderBy('due_on')->get(),
-            'notices' => Notice::query()->whereNotNull('deadline_on')->orderBy('deadline_on')->limit(40)->get(),
-        ]);
+        return view('suite.travail');
     }
 
     public function plan(Notice $notice, CompanyDirectory $companies): RedirectResponse
@@ -300,8 +297,8 @@ class VersionTwoController extends Controller
 
         foreach (Rules::retroDates($notice->deadline_on->toDateString()) as $label => $date) {
             WorkTask::query()->firstOrCreate(
-                ['notice_id' => $notice->id, 'label' => $label],
-                ['company_id' => $company->id, 'due_on' => $date, 'status' => 'a_faire'],
+                ['company_id' => $company->id, 'notice_id' => $notice->id, 'label' => $label],
+                ['due_on' => $date, 'status' => 'a_faire'],
             );
         }
 

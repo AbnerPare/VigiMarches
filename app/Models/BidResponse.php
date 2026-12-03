@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Contracts\Embeddable;
+use App\Models\Concerns\BelongsToCompany;
+use App\Services\Ai\Embedder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class BidResponse extends Model
+class BidResponse extends Model implements Embeddable
 {
+    use BelongsToCompany;
+
     protected $table = 'responses';
 
     protected $fillable = [
@@ -21,5 +26,18 @@ class BidResponse extends Model
     public function notice(): BelongsTo
     {
         return $this->belongsTo(Notice::class);
+    }
+
+    /**
+     * The title and the notice text the response answers; the uploaded document stays on the server.
+     */
+    public function embeddingText(): string
+    {
+        return Embedder::compose([$this->title, $this->source_text]);
+    }
+
+    public function embeddingCompanyId(): ?int
+    {
+        return $this->company_id === null ? null : (int) $this->company_id;
     }
 }

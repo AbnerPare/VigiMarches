@@ -8,7 +8,7 @@
                     <span class="mt-0.5 block text-gray-500">
                         {{ collect([$close->authority, $close->published_on?->format('d/m/Y')])->filter()->implode(' · ') }}
                     </span>
-                    <span class="mt-0.5 block text-xs text-gray-400">{{ __('drawer.similar_score', ['score' => max(0, (int) round((1 - $close->neighbor_distance) * 100))]) }}</span>
+                    <span class="mt-0.5 block text-xs text-gray-400">{{ __('drawer.similar_score', ['score' => \App\Services\Search\SemanticIndex::score($close->neighbor_distance)]) }}</span>
                 </span>
                 <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-gray-400" />
             </button>

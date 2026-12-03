@@ -58,6 +58,18 @@
                 ],
             ];
 
+            if (auth()->user()?->can('entreprises.lire')) {
+                $cards[] = [
+                    'label' => __('nav.entreprises'),
+                    'description' => __('screens.settings_companies_hint'),
+                    'icon' => 'building-office',
+                    'count' => $hub['companyCount'],
+                    'tone' => 'green',
+                    'action' => null,
+                    'href' => route('companies'),
+                ];
+            }
+
             if (auth()->user()?->can('comptes.lire')) {
                 $cards[] = [
                     'label' => __('nav.comptes'),
@@ -73,6 +85,7 @@
             $tones = [
                 'purple' => ['head' => 'from-purple-50 dark:from-purple-950/40', 'icon' => 'bg-purple-100 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400', 'count' => 'text-purple-600 dark:text-purple-400'],
                 'red' => ['head' => 'from-red-50 dark:from-red-950/40', 'icon' => 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400', 'count' => 'text-red-600 dark:text-red-400'],
+                'green' => ['head' => 'from-green-50 dark:from-green-950/40', 'icon' => 'bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-400', 'count' => 'text-green-600 dark:text-green-400'],
                 'blue' => ['head' => 'from-blue-50 dark:from-blue-950/40', 'icon' => 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400', 'count' => 'text-blue-600 dark:text-blue-400'],
             ];
         @endphp
@@ -186,7 +199,7 @@
                                 <button type="button" class="text-left font-semibold text-gray-950 hover:underline dark:text-white" wire:click="openGroup({{ $group->id }})">{{ $group->name }}</button>
                             </x-ui.list-cell>
                         </x-slot:primary>
-                        <x-ui.list-cell col="accounts">{{ $counts[$group->slug] ?? 0 }}</x-ui.list-cell>
+                        <x-ui.list-cell col="accounts">{{ $counts[$group->id] ?? 0 }}</x-ui.list-cell>
                         <x-ui.list-cell col="permissions" class="tabular-nums">{{ $rightCount }}</x-ui.list-cell>
                         <x-slot:actions>
                             @can('parametres.ecrire')
@@ -200,7 +213,7 @@
                             <x-ui.icon-button tooltip="{{ __('ui.accounts') }}" wire:click="showMembers({{ $group->id }})">
                                 <x-ui.icon name="users" />
                             </x-ui.icon-button>
-                            @if (! $group->protected)
+                            @if (! $group->isPermanent())
                                 @can('parametres.supprimer')
                                     <x-ui.icon-button tone="danger" tooltip="{{ __('screens.delete_group') }}" wire:click="deleteGroup({{ $group->id }})" data-vm-confirm="{{ __('confirm.delete_group_message', ['name' => $group->name]) }}" data-vm-confirm-title="{{ __('confirm.delete_group_title') }}">
                                         <x-ui.icon name="trash" />
@@ -317,7 +330,7 @@
                         :active="in_array('users', $linked, true)"
                         wire:click="toggleLinked('users')"
                     />
-                    @if (! $current->protected)
+                    @if (! $current->isPermanent())
                         @can('parametres.supprimer')
                             <x-ui.drawer-rail-divider />
                             <x-ui.drawer-rail-button

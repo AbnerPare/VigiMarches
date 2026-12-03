@@ -14,7 +14,11 @@
     'flush' => false,
 ])
 
-<section {{ $attributes->class('vm-drawer__panel') }} data-drawer-linked aria-label="{{ $title }}">
+@php
+    $sizeKey = (string) ($attributes->get('data-drawer-key') ?? $attributes->get('wire:key') ?? \Illuminate\Support\Str::slug($title));
+@endphp
+
+<section {{ $attributes->class('vm-drawer__panel')->merge(['data-drawer-key' => $sizeKey]) }} data-drawer-linked aria-label="{{ $title }}">
     <header class="vm-drawer__header">
         <div class="vm-drawer__leading">
             <h3 class="vm-drawer__title">{{ $title }}</h3>
@@ -66,4 +70,14 @@
     <div @class(['vm-drawer__body', 'vm-drawer__body--flush' => $flush])>
         {{ $slot }}
     </div>
+
+    <div
+        class="vm-drawer__resize"
+        data-drawer-resize
+        role="separator"
+        aria-orientation="vertical"
+        tabindex="0"
+        aria-label="{{ __('drawer.resize', ['title' => $title]) }}"
+        title="{{ __('drawer.resize_hint') }}"
+    ></div>
 </section>

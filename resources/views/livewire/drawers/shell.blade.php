@@ -13,9 +13,14 @@
                 @foreach ($noticeLinked as $panel)
                     <x-ui.drawer-panel wire:key="shell-notice-{{ $panel }}" :title="__('drawer.'.$panel)" close="toggleNoticeLinked('{{ $panel }}')">
                         @if ($panel === 'similar')
-                            @include('livewire.drawers.notice-similar', ['similar' => $similar])
+                            @include('livewire.drawers.notice-similar', ['similar' => $close['similar']])
+                        @elseif ($panel === 'similar_outcomes')
+                            @include('livewire.drawers.notice-similar-outcomes', ['outcomes' => $close['similar_outcomes']])
+                        @elseif ($panel === 'similar_responses')
+                            @include('livewire.drawers.notice-similar-responses', ['responses' => $close['similar_responses']])
                         @else
-                            @include('livewire.drawers.notice-links', $relations)
+                            @php $relationKey = $panels[$panel][0]; @endphp
+                            @include('livewire.drawers.notice-links', [$relationKey => $relations[$relationKey], 'headings' => false])
                         @endif
                     </x-ui.drawer-panel>
                 @endforeach
@@ -30,15 +35,18 @@
                         wire:click="toggleNoticeLinked('{{ $panel }}')"
                     />
                 @endforeach
-                @if ($similar !== null)
+                @php $closePanels = array_filter($close, static fn ($records): bool => $records !== null); @endphp
+                @if ($closePanels !== [])
                     <x-ui.drawer-rail-divider />
-                    <x-ui.drawer-rail-button
-                        icon="spark"
-                        :label="__('drawer.similar')"
-                        :count="$similar->count()"
-                        :active="in_array('similar', $noticeLinked, true)"
-                        wire:click="toggleNoticeLinked('similar')"
-                    />
+                    @foreach ($closePanels as $panel => $records)
+                        <x-ui.drawer-rail-button
+                            :icon="['similar' => 'spark', 'similar_outcomes' => 'thumb-up', 'similar_responses' => 'document'][$panel]"
+                            :label="__('drawer.'.$panel)"
+                            :count="$records->count()"
+                            :active="in_array($panel, $noticeLinked, true)"
+                            wire:click="toggleNoticeLinked('{{ $panel }}')"
+                        />
+                    @endforeach
                 @endif
             </x-slot:rail>
             @include('livewire.drawers.notice-fields', ['notice' => $notice])
@@ -56,7 +64,33 @@
         >
             <x-slot:rail>
                 <x-ui.drawer-rail-button icon="users" :label="__('drawer.users')" :count="$company->users->count()" :active="true" />
+                @can('entreprises.lire')
+                    <x-ui.drawer-rail-divider />
+                    <x-ui.drawer-rail-button icon="pencil" :label="__('companies.edit')" href="{{ route('companies', ['fiche' => $company->id]) }}" />
+                @endcan
             </x-slot:rail>
+            @php
+                $identity = collect([
+                    'legal_name', 'legal_form', 'ifu', 'rccm', 'address', 'city', 'phone', 'email', 'representative_name',
+                ])->mapWithKeys(fn (string $field): array => [__('companies.fields.'.$field) => $company->{$field}])
+                    ->filter(fn ($value): bool => filled($value));
+                $logoUrl = $company->logoUrl();
+            @endphp
+            @if ($logoUrl || $identity->isNotEmpty())
+                <div class="mb-6 flex items-start gap-4">
+                    @if ($logoUrl)
+                        <img src="{{ $logoUrl }}" alt="{{ __('companies.fields.logo') }}" class="h-14 w-14 shrink-0 rounded-lg bg-white object-contain p-1 ring-1 ring-gray-950/10 dark:ring-white/10">
+                    @endif
+                    @if ($identity->isNotEmpty())
+                        <dl class="grid min-w-0 flex-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                            @foreach ($identity as $label => $value)
+                                <dt class="text-gray-500">{{ $label }}</dt>
+                                <dd class="min-w-0 break-words text-gray-950 dark:text-white">{{ $value }}</dd>
+                            @endforeach
+                        </dl>
+                    @endif
+                </div>
+            @endif
             <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('drawer.users') }}</h3>
             <ul class="mt-2 divide-y divide-gray-100 text-sm dark:divide-white/10">
                 @forelse ($company->users as $user)

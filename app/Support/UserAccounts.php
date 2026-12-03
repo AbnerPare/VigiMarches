@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Models\UserGroup;
 use Illuminate\Validation\Rule;
@@ -67,8 +68,8 @@ final class UserAccounts
         $group = UserGroup::query()->where('slug', $role)->firstOrFail();
         $user->name = trim($data['name']);
         $user->email = trim($data['email']);
-        $user->role = $group->slug;
         $user->group_id = $group->id;
+        $user->setRelation('group', $group);
         $user->company_id = $data['companyId'] === '' || $data['companyId'] === null ? null : (int) $data['companyId'];
 
         if ($data['password'] !== '') {
@@ -82,6 +83,6 @@ final class UserAccounts
 
     public static function administratorCount(): int
     {
-        return User::query()->where('role', 'administrateur')->count();
+        return User::query()->where('group_id', UserGroup::idFor(UserRole::Administrateur))->count();
     }
 }

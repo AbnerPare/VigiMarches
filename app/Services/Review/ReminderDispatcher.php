@@ -25,7 +25,7 @@ class ReminderDispatcher
 
         $recipients = User::query()
             ->where('company_id', $company->id)
-            ->whereIn('role', [UserRole::Responsable->value, UserRole::Administrateur->value])
+            ->whereHas('group', fn ($group) => $group->whereIn('slug', [UserRole::Responsable->value, UserRole::Administrateur->value]))
             ->pluck('email')
             ->filter()
             ->values();
@@ -60,7 +60,7 @@ class ReminderDispatcher
         $created = 0;
 
         foreach (['courriel', 'whatsapp', 'sms'] as $channel) {
-            if ($this->alreadyStored($noticeId, $offset, $channel, $today)) {
+            if ($this->alreadyStored($companyId, $noticeId, $offset, $channel, $today)) {
                 continue;
             }
 
@@ -77,9 +77,10 @@ class ReminderDispatcher
         return $created;
     }
 
-    private function alreadyStored(int $noticeId, int $offset, string $channel, string $today): bool
+    private function alreadyStored(int $companyId, int $noticeId, int $offset, string $channel, string $today): bool
     {
         return Alert::query()
+            ->where('company_id', $companyId)
             ->where('notice_id', $noticeId)
             ->where('channel', $channel)
             ->where('offset_days', $offset)

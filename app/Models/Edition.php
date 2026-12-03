@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Edition extends Model
 {
@@ -31,5 +32,10 @@ class Edition extends Model
     public function source(): BelongsTo
     {
         return $this->belongsTo(Source::class);
+    }
+
+    public function sightings(): HasMany
+    {
+        return $this->hasMany(NoticeSighting::class);
     }
 }

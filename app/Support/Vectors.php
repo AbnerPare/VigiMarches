@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
- * Whether the database can store and compare notice embeddings (PostgreSQL with pgvector).
+ * Whether the database can store and compare embeddings (PostgreSQL with pgvector).
  */
 final class Vectors
 {
@@ -23,7 +23,7 @@ final class Vectors
 
         try {
             return self::$available = DB::getDriverName() === 'pgsql'
-                && Schema::hasColumn('notices', 'embedding')
+                && Schema::hasColumn('embeddings', 'embedding')
                 && DB::selectOne("select 1 as present from pg_extension where extname = 'vector'") !== null;
         } catch (Throwable) {
             return self::$available = false;

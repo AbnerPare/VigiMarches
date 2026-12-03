@@ -65,5 +65,8 @@ return [
     'read' => 'Lire',
     'write' => 'Écrire',
     'remove' => 'Supprimer',
+    'tag_add' => 'Ajouter',
+    'tag_remove' => 'Retirer « :item »',
+    'tag_count' => ':count élément(s)',
     'approve' => 'Valider',
 ];

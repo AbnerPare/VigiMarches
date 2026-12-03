@@ -10,6 +10,7 @@ use App\Models\Qualification;
 use App\Models\Registration;
 use App\Models\SubscriberAlert;
 use App\Models\WorkTask;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
@@ -59,21 +60,23 @@ final class NoticeRelations
     }
 
     /**
-     * Relation key => records, for readable modules only.
+     * Relation key => records, for readable modules only. Company records are limited to
+     * the given company; subscriber alerts belong to the whole group.
      *
-     * @return array<string, Collection<int, \Illuminate\Database\Eloquent\Model>>
+     * @return array<string, Collection<int, Model>>
      */
-    public static function load(int $noticeId): array
+    public static function load(int $noticeId, int $companyId): array
     {
         $relations = [];
+        $scope = ['notice_id' => $noticeId, 'company_id' => $companyId];
 
         foreach (self::panels() as [$key]) {
             $relations[$key] ??= match ($key) {
-                'qualifications' => Qualification::query()->where('notice_id', $noticeId)->get(),
-                'decisions' => Decision::query()->where('notice_id', $noticeId)->get(),
-                'responses' => BidResponse::query()->where('notice_id', $noticeId)->get(),
-                'registrations' => Registration::query()->where('notice_id', $noticeId)->get(),
-                'tasks' => WorkTask::query()->where('notice_id', $noticeId)->orderBy('due_on')->get(),
+                'qualifications' => Qualification::query()->where($scope)->get(),
+                'decisions' => Decision::query()->where($scope)->get(),
+                'responses' => BidResponse::query()->where($scope)->get(),
+                'registrations' => Registration::query()->where($scope)->get(),
+                'tasks' => WorkTask::query()->where($scope)->orderBy('due_on')->get(),
                 'alerts' => SubscriberAlert::query()->where('notice_id', $noticeId)->with('subscriber')->get(),
             };
         }

@@ -1,8 +1,9 @@
 /* Drawer chrome shared by every create / edit screen (Performerp layout):
    [ linked drawers | main drawer | actions rail ] on the right of the page. */
 
-html.vm-drawer-locked,
-html.vm-drawer-locked body {
+/* Lock the viewport only: hiding the body overflow would make it the scroll box of the sticky
+   top bar and sidebar, which then jump out of view when the page was scrolled. */
+html.vm-drawer-locked {
     overflow: hidden;
 }
 
@@ -65,7 +66,7 @@ html.dark .vm-drawer__overlay {
 .vm-drawer__panel {
     position: relative;
     display: flex;
-    flex: 1 1 0%;
+    flex: var(--vm-panel-grow, 1) 1 0%;
     flex-direction: column;
     min-width: min(18rem, 100%);
     min-height: 0;
@@ -517,6 +518,39 @@ html.dark .vm-drawer__rail-btn--danger:hover {
     color: #f87171;
 }
 
+/* Label shown at once on the left of the icon, on hover and keyboard focus. */
+.vm-drawer__rail-tip {
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 0.5rem);
+    z-index: 60;
+    width: max-content;
+    max-width: 14rem;
+    border-radius: 0.375rem;
+    background: #111827;
+    padding: 0.25rem 0.5rem;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(0.25rem, -50%);
+    transition: opacity 0.12s, transform 0.12s;
+}
+
+.vm-drawer__rail-btn:hover > .vm-drawer__rail-tip,
+.vm-drawer__rail-btn:focus-visible > .vm-drawer__rail-tip {
+    opacity: 1;
+    transform: translate(0, -50%);
+}
+
+html.dark .vm-drawer__rail-tip {
+    background: #fff;
+    color: #111827;
+}
+
 .vm-drawer__rail-count {
     font-size: 10px;
     font-weight: 500;
@@ -536,6 +570,51 @@ html.dark .vm-drawer__rail-divider {
     background: rgb(75 85 99);
 }
 
+/* Handle on the right edge of a linked drawer: drag, arrow keys, double-click to reset. */
+.vm-drawer__resize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 0.5rem;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.vm-drawer__resize::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 2px;
+    background: transparent;
+    transition: background-color 0.15s;
+}
+
+.vm-drawer__resize:hover::after,
+.vm-drawer__resize:focus-visible::after,
+html.vm-drawer-resizing .vm-drawer__resize--active::after {
+    background: #16a34a;
+}
+
+.vm-drawer__resize:focus-visible {
+    outline: none;
+}
+
+html.dark .vm-drawer__resize:hover::after,
+html.dark .vm-drawer__resize:focus-visible::after,
+html.dark.vm-drawer-resizing .vm-drawer__resize--active::after {
+    background: #4ade80;
+}
+
+html.vm-drawer-resizing,
+html.vm-drawer-resizing * {
+    cursor: col-resize;
+    user-select: none;
+}
+
 /* Phones: stack the open drawers instead of squeezing them side by side. */
 @media (max-width: 767px) {
     .vm-drawer__row {
@@ -547,8 +626,13 @@ html.dark .vm-drawer__rail-divider {
     }
 
     .vm-drawer__panel {
+        flex: 1 1 0%;
         min-width: 0;
         border-left: 0;
         border-top: 1px solid rgb(229 231 235);
+    }
+
+    .vm-drawer__resize {
+        display: none;
     }
 }

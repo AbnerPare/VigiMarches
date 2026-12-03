@@ -76,7 +76,7 @@
 
     @if ($drawer)
         @php
-            $userGroupId = $editingUser?->group?->id ?? $roles->firstWhere('slug', $editingUser?->roleSlug())?->id;
+            $userGroupId = $editingUser?->group_id;
             $canOpenGroup = $userGroupId !== null && (auth()->user()?->can('parametres.lire') ?? false);
             $showGroup = $editingUser && in_array('group', $linked, true);
             $showRelated = $showGroup && $related !== null && $related['type'] === 'group';

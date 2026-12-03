@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Models\UserGroup;
 use App\Support\Access;
 use App\Support\Vectors;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -20,7 +21,7 @@ abstract class TestCase extends BaseTestCase
 
         if (in_array(ActsAsAdministrator::class, class_uses_recursive(static::class), true)) {
             $this->actingAs(User::factory()->create([
-                'role' => UserRole::Administrateur,
+                'group_id' => UserGroup::idFor(UserRole::Administrateur),
             ]));
         }
     }

@@ -53,6 +53,7 @@
             'label' => __('nav.groups.systeme'),
             'icon' => 'cog',
             'items' => [
+                ['label' => __('nav.entreprises'), 'href' => url('/entreprises'), 'active' => request()->is('entreprises*'), 'ability' => 'entreprises.lire'],
                 ['label' => __('nav.comptes'), 'href' => url('/comptes'), 'active' => request()->is('comptes'), 'ability' => 'comptes.lire'],
                 ['label' => __('nav.parametres'), 'href' => url('/parametres'), 'active' => request()->is('parametres'), 'ability' => 'parametres.lire'],
                 ['label' => __('nav.files'), 'href' => url('/horizon'), 'active' => request()->is('horizon*'), 'ability' => 'files'],
@@ -96,6 +97,44 @@
                 } catch (e) {
                     this.collapsed = {}
                 }
+                this.$nextTick(() => this.restoreScroll())
+            },
+            restoreScroll() {
+                let saved = 0
+                let anchor = null
+                try {
+                    saved = Number(sessionStorage.getItem('vigimarches-nav-scroll')) || 0
+                    anchor = sessionStorage.getItem('vigimarches-nav-anchor')
+                    sessionStorage.removeItem('vigimarches-nav-anchor')
+                } catch (e) {}
+                const current = this.$el.querySelector('[aria-current=page]')
+                const box = this.$el.getBoundingClientRect()
+                if (current && anchor !== null && Number.isFinite(Number(anchor))) {
+                    this.$el.scrollTop += current.getBoundingClientRect().top - box.top - Number(anchor)
+                } else if (saved > 0) {
+                    this.$el.scrollTop = saved
+                }
+                if (! current) {
+                    return
+                }
+                const link = current.getBoundingClientRect()
+                if (link.top < box.top || link.bottom > box.bottom) {
+                    current.scrollIntoView({ block: 'nearest' })
+                }
+            },
+            rememberScroll() {
+                try {
+                    sessionStorage.setItem('vigimarches-nav-scroll', String(Math.round(this.$el.scrollTop)))
+                } catch (e) {}
+            },
+            rememberLink(event) {
+                const link = event.target.closest('a[href]')
+                if (! link) {
+                    return
+                }
+                try {
+                    sessionStorage.setItem('vigimarches-nav-anchor', String(Math.round(link.getBoundingClientRect().top - this.$el.getBoundingClientRect().top)))
+                } catch (e) {}
             },
             isCollapsed(label, active) {
                 if (this.collapsed[label] === undefined) {
@@ -108,6 +147,8 @@
                 localStorage.setItem('vigimarches-nav', JSON.stringify(this.collapsed))
             },
         }"
+        x-on:scroll.debounce.100ms="rememberScroll()"
+        x-on:click="rememberScroll(); rememberLink($event)"
     >
         <ul class="-mx-2 flex flex-col gap-y-7">
             @foreach ($groups as $group)

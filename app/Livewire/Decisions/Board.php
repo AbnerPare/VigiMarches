@@ -15,6 +15,7 @@ use App\Models\Qualification;
 use App\Models\VaultItem;
 use App\Services\Qualification\CompanyDirectory;
 use App\Support\ListLayout;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -54,7 +55,7 @@ class Board extends Component
     {
         $this->authorName = (string) (auth()->user()?->name ?? '');
         $this->openFromQuery('decision', function (int $id): void {
-            if (Decision::query()->whereKey($id)->exists()) {
+            if ($this->ownDecisions()->whereKey($id)->exists()) {
                 $this->edit($id);
             }
         });
@@ -74,7 +75,7 @@ class Board extends Component
     public function edit(int $decisionId): void
     {
         Gate::authorize('decision.valider');
-        $decision = Decision::query()->findOrFail($decisionId);
+        $decision = $this->ownDecisions()->findOrFail($decisionId);
         $this->editingId = $decision->id;
         $this->noticeId = $decision->notice_id;
         $this->interest = (string) $decision->interest;
@@ -110,14 +111,14 @@ class Board extends Component
         ]);
 
         if ($this->editingId === null) {
-            $this->editingId = Decision::query()->where('notice_id', $this->noticeId)->latest('id')->value('id');
+            $this->editingId = $this->ownDecisions()->where('notice_id', $this->noticeId)->latest('id')->value('id');
         }
     }
 
     public function delete(int $decisionId): void
     {
         Gate::authorize('decision.supprimer');
-        Decision::query()->whereKey($decisionId)->delete();
+        $this->ownDecisions()->whereKey($decisionId)->delete();
         $this->status = 'La décision est supprimée.';
 
         if ($this->editingId === $decisionId) {
@@ -140,6 +141,16 @@ class Board extends Component
                 'deadline' => ['label' => __('ui.deadline'), 'min' => 8, 'grow' => null],
             ]),
         ];
+    }
+
+    /**
+     * Decisions of the current company: records of other companies stay out of reach.
+     *
+     * @return Builder<Decision>
+     */
+    private function ownDecisions(): Builder
+    {
+        return Decision::query()->where('company_id', app(CompanyDirectory::class)->current()->id);
     }
 
     public function render(CompanyDirectory $companies): View

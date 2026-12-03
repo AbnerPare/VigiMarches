@@ -3,14 +3,15 @@
 namespace Tests\Feature;
 
 use App\Livewire\Buyers\Board as BuyersBoard;
-use App\Livewire\Compliance\Board as ComplianceBoard;
 use App\Livewire\Competitors\Board as CompetitorsBoard;
+use App\Livewire\Compliance\Board as ComplianceBoard;
 use App\Livewire\Drawers\NoticePanel;
 use App\Livewire\Drawers\Shell;
 use App\Livewire\Execution\Board as ExecutionBoard;
 use App\Livewire\Outcomes\Board as OutcomesBoard;
 use App\Livewire\Regulations\Board as RegulationsBoard;
 use App\Livewire\Subscribers\Board as SubscribersBoard;
+use App\Models\Appeal;
 use App\Models\Buyer;
 use App\Models\BuyerTouch;
 use App\Models\Company;
@@ -208,7 +209,7 @@ class RecordDrawersTest extends TestCase
             ->call('save')
             ->assertSee('n’est pas déposé');
 
-        $appeal = \App\Models\Appeal::query()->firstOrFail();
+        $appeal = Appeal::query()->firstOrFail();
 
         Livewire::withQueryParams(['recours' => $appeal->id])
             ->test(ComplianceBoard::class)
@@ -218,7 +219,7 @@ class RecordDrawersTest extends TestCase
             ->assertSee('Le procès-verbal ne cite pas le critère')
             ->call('delete', $appeal->id);
 
-        $this->assertNull(\App\Models\Appeal::query()->find($appeal->id));
+        $this->assertNull(Appeal::query()->find($appeal->id));
     }
 
     public function test_the_notice_and_company_drawers_open_from_any_screen(): void
@@ -248,7 +249,15 @@ class RecordDrawersTest extends TestCase
             ->dispatch('open-notice', id: $notice->id)
             ->assertSet('noticeId', $notice->id)
             ->call('toggleNoticeLinked', 'decision')
-            ->assertSee('Décision');
+            ->assertSee('Décision')
+            ->assertSee('Aucune décision pour cet avis.')
+            ->assertDontSee('Aucune tâche pour cet avis.')
+            ->call('toggleNoticeLinked', 'tasks')
+            ->assertSee('Aucune tâche pour cet avis.')
+            ->assertDontSee('Aucune alerte envoyée pour cet avis.')
+            ->call('toggleNoticeLinked', 'alerts')
+            ->assertSet('noticeLinked', ['tasks', 'alerts'])
+            ->assertSee('data-drawer-resize', false);
 
         $this->assertInstanceOf(Company::class, $company);
     }
@@ -262,7 +271,7 @@ class RecordDrawersTest extends TestCase
         ]);
         $group = UserGroup::query()->create(['name' => 'Concurrents seuls', 'slug' => 'concurrents-seuls']);
         GroupGrants::save($group, ['concurrents' => ['lire' => true]]);
-        $this->actingAs(User::factory()->create(['role' => $group->slug, 'group_id' => $group->id]));
+        $this->actingAs(User::factory()->create(['group_id' => $group->id]));
 
         $this->get('/concurrents?avis='.$notice->id)
             ->assertOk()

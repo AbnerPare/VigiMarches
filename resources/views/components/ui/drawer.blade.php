@@ -5,7 +5,8 @@
     close       Alpine expression run on close (e.g. "$wire.closeDrawer()" or "formOpen = false").
     save        Livewire method called by Enregistrer / Enregistrer et fermer. Null hides both.
     saveKey     Remembers the preferred save action per screen.
-    panels      Number of open drawers (main + linked), sizes the row.
+    panels      Number of open drawers (main + linked, at most App\Support\DrawerStack::MAX), sizes the row.
+                Each linked drawer has a handle on its right edge; widths are kept per saveKey in the browser.
     Slots: default (fields), actions (header icons), linked (x-ui.drawer-panel list), rail (x-ui.drawer-rail-button list).
 --}}
 @props([
@@ -45,14 +46,15 @@
     aria-labelledby="{{ $titleId }}"
     style="--vm-drawer-panels: {{ max(1, (int) $panels) }};"
     data-vm-drawer
+    data-drawer-size-key="{{ $saveKey }}"
 >
     <div class="vm-drawer__overlay" x-on:click="requestClose()" aria-hidden="true"></div>
 
     <div class="vm-drawer__row">
-        <div class="vm-drawer__panels">
+        <div class="vm-drawer__panels" data-drawer-panels>
             {{ $linked ?? '' }}
 
-            <section class="vm-drawer__panel" data-drawer-main>
+            <section class="vm-drawer__panel" data-drawer-main data-drawer-key="main">
                 <header class="vm-drawer__header">
                     <div class="vm-drawer__leading">
                         <h2 id="{{ $titleId }}" class="vm-drawer__title">{{ $title }}</h2>

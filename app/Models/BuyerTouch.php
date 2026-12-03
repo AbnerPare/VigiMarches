@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BuyerTouch extends Model
 {
@@ -11,5 +12,10 @@ class BuyerTouch extends Model
     protected function casts(): array
     {
         return ['happened_on' => 'date'];
+    }
+
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(Buyer::class);
     }
 }

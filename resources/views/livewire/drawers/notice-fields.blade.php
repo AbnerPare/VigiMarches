@@ -1,39 +1,205 @@
 @php
-    $details = $notice->details ?? [];
+    $details = is_array($notice->details) ? $notice->details : [];
+    $locale = app()->getLocale();
+    $date = fn ($value): ?string => $value?->locale($locale)->translatedFormat('j F Y');
+    $text = fn ($value): ?string => is_array($value)
+        ? (implode(' ; ', array_filter(array_map(fn ($item) => is_scalar($item) ? trim((string) $item) : '', $value))) ?: null)
+        : (filled($value) ? trim((string) $value) : null);
+
+    $deadline = $notice->deadline_on;
+    $deadlineTime = $text($details['deadline_time'] ?? null);
+    $daysLeft = $deadline === null ? null : (int) today()->diffInDays($deadline->copy()->startOfDay(), false);
+    [$deadlineTone, $deadlineNote] = match (true) {
+        $daysLeft === null => ['neutral', null],
+        $daysLeft < 0 => ['past', 'Clôturé depuis '.trans_choice(':count jour|:count jours', -$daysLeft, ['count' => -$daysLeft])],
+        $daysLeft === 0 => ['urgent', 'Clôture aujourd’hui'],
+        $daysLeft <= 3 => ['urgent', 'Plus que '.trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])],
+        $daysLeft <= 7 => ['soon', 'Dans '.trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])],
+        default => ['open', 'Dans '.trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])],
+    };
+    $deadlineStyles = [
+        'neutral' => 'bg-gray-50 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10',
+        'past' => 'bg-gray-50 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10',
+        'urgent' => 'bg-red-50 ring-red-600/20 dark:bg-red-500/10 dark:ring-red-400/30',
+        'soon' => 'bg-amber-50 ring-amber-600/20 dark:bg-amber-500/10 dark:ring-amber-400/30',
+        'open' => 'bg-emerald-50 ring-emerald-600/20 dark:bg-emerald-500/10 dark:ring-emerald-400/30',
+    ];
+    $noteStyles = [
+        'neutral' => 'text-gray-500',
+        'past' => 'text-gray-500',
+        'urgent' => 'text-red-700 dark:text-red-300',
+        'soon' => 'text-amber-800 dark:text-amber-300',
+        'open' => 'text-emerald-700 dark:text-emerald-300',
+    ];
+
+    $money = array_filter([
+        'Montant prévisionnel' => $text($details['estimated_amount'] ?? null),
+        'Prix du dossier' => $text($details['dossier_price'] ?? null),
+        'Caution' => $text($details['guarantee'] ?? null),
+    ]);
+    $places = array_filter([
+        'Autorité contractante' => $text($notice->authority),
+        'Lieu de retrait' => $text($details['withdrawal_place'] ?? null),
+        'Lieu de dépôt' => $text($details['submission_place'] ?? null),
+    ]);
+    $lots = collect(is_array($details['lots'] ?? null) ? $details['lots'] : [])
+        ->map(fn ($lot) => is_scalar($lot) ? trim((string) $lot) : '')
+        ->filter()
+        ->map(function (string $lot, int $index): array {
+            return preg_match('/^Lot\s*([\w-]+)\s*:\s*(.+)$/iu', $lot, $match) === 1
+                ? ['number' => $match[1], 'label' => $match[2]]
+                : ['number' => (string) ($index + 1), 'label' => $lot];
+        })
+        ->values();
+    $conditions = $text($details['conditions'] ?? null);
+
+    $missing = array_keys(array_filter([
+        'Autorité' => $notice->authority === null || trim((string) $notice->authority) === '',
+        'Référence' => blank($notice->reference),
+        'Procédure' => blank($notice->procedure_type),
+        'Parution' => $notice->published_on === null,
+        'Date limite' => $deadline === null,
+        'Heure limite' => $deadlineTime === null,
+        'Montant prévisionnel' => ! isset($money['Montant prévisionnel']),
+        'Prix du dossier' => ! isset($money['Prix du dossier']),
+        'Caution' => ! isset($money['Caution']),
+        'Lieu de retrait' => ! isset($places['Lieu de retrait']),
+        'Lieu de dépôt' => ! isset($places['Lieu de dépôt']),
+        'Conditions' => $conditions === null,
+        'Lots' => $lots->isEmpty(),
+    ]));
+
+    $requirements = collect(is_array($notice->requirements) ? $notice->requirements : []);
 @endphp
 
-<dl>
-    <x-notice.value label="Autorité" :value="$notice->authority" />
-    <x-notice.value label="Référence" :value="$notice->reference" />
-    <x-notice.value label="Procédure" :value="$notice->procedure_type" />
-    <x-notice.value label="Parution" :value="$notice->published_on?->format('d M Y')" />
-    <x-notice.value label="Date limite" :value="$notice->deadline_on?->format('d M Y')" />
-    <x-notice.value label="Heure limite" :value="$details['deadline_time'] ?? null" />
-    <x-notice.value label="Montant prévisionnel" :value="$details['estimated_amount'] ?? null" />
-    <x-notice.value label="Prix du dossier" :value="$details['dossier_price'] ?? null" />
-    <x-notice.value label="Caution" :value="$details['guarantee'] ?? null" />
-    <x-notice.value label="Lieu de retrait" :value="$details['withdrawal_place'] ?? null" />
-    <x-notice.value label="Lieu de dépôt" :value="$details['submission_place'] ?? null" />
-    <x-notice.value label="Conditions" :value="$details['conditions'] ?? null" />
-    <x-notice.value label="Lots" :value="$details['lots'] ?? null" />
-    <x-notice.value label="Numéro" :value="$notice->quotidien_number" />
-</dl>
-
-<h3 class="mt-6 text-sm font-semibold text-gray-950 dark:text-white">Pièces</h3>
-@if ($notice->requirements === null)
-    <p class="mt-2 text-sm text-gray-400">Non lu</p>
-@elseif ($notice->requirements === [])
-    <p class="mt-2 text-sm text-gray-400">{{ __('ui.not_written') }}</p>
-@else
-    @foreach (['remettre', 'retirer'] as $requirementKind)
-        @php $items = collect($notice->requirements)->where('kind', $requirementKind); @endphp
-        @if ($items->isNotEmpty())
-            <p class="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">{{ \App\Support\CollectionLabels::requirement($requirementKind) }}</p>
-            <ul class="mt-1 list-disc pl-5 text-sm text-gray-700 dark:text-gray-200">
-                @foreach ($items as $item)
-                    <li>{{ $item['label'] }}</li>
-                @endforeach
-            </ul>
+<div class="space-y-1">
+    <p class="text-base leading-6 font-semibold text-gray-950 dark:text-white">{{ $notice->object }}</p>
+    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+        @if (filled($notice->procedure_type))
+            <x-ui.badge tone="info">{{ $notice->procedure_type }}</x-ui.badge>
         @endif
-    @endforeach
+        @if (filled($notice->reference))
+            <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-1 font-mono text-xs text-gray-700 dark:bg-white/10 dark:text-gray-300">{{ $notice->reference }}</span>
+        @endif
+        @if ($notice->quotidien_number)
+            <x-ui.badge>Quotidien n° {{ $notice->quotidien_number }}</x-ui.badge>
+        @endif
+    </div>
+</div>
+
+<section class="mt-5 grid gap-3 sm:grid-cols-2" aria-label="Calendrier">
+    <div @class(['rounded-xl p-4 ring-1', $deadlineStyles[$deadlineTone]])>
+        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase">
+            <x-ui.icon name="calendar" class="size-4" /> Date limite
+        </p>
+        @if ($deadline)
+            <p class="mt-1.5 text-lg font-semibold text-gray-950 dark:text-white">
+                {{ $date($deadline) }}@if ($deadlineTime) <span class="font-normal text-gray-600 dark:text-gray-300">à {{ $deadlineTime }}</span>@endif
+            </p>
+            <p @class(['mt-0.5 text-sm font-medium', $noteStyles[$deadlineTone]])>{{ $deadlineNote }}</p>
+        @else
+            <p class="mt-1.5 text-sm text-gray-400">{{ __('ui.not_written') }}</p>
+        @endif
+    </div>
+    <div class="rounded-xl bg-gray-50 p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
+        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase">
+            <x-ui.icon name="document" class="size-4" /> Parution
+        </p>
+        @if ($notice->published_on)
+            <p class="mt-1.5 text-lg font-semibold text-gray-950 dark:text-white">{{ $date($notice->published_on) }}</p>
+            <p class="mt-0.5 text-sm text-gray-500">{{ $notice->published_on->locale($locale)->diffForHumans() }}</p>
+        @else
+            <p class="mt-1.5 text-sm text-gray-400">{{ __('ui.not_written') }}</p>
+        @endif
+    </div>
+</section>
+
+@if ($money !== [])
+    <section class="mt-3 grid gap-3 sm:grid-cols-2" aria-label="Montants">
+        @foreach ($money as $label => $value)
+            @php $long = mb_strlen($value) > 60; @endphp
+            <div @class(['rounded-xl bg-white p-4 ring-1 ring-gray-950/10 dark:bg-gray-950 dark:ring-white/10', 'sm:col-span-2' => $long])>
+                <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">{{ $label }}</p>
+                <p @class([
+                    'mt-1.5 text-sm break-words text-gray-950 tabular-nums dark:text-white',
+                    'font-semibold' => ! $long,
+                    'leading-6 text-gray-700 dark:text-gray-300' => $long,
+                ])>{{ $value }}</p>
+            </div>
+        @endforeach
+    </section>
+@endif
+
+@if ($places !== [])
+    <section class="mt-6" aria-labelledby="notice-places-{{ $notice->id }}">
+        <h3 id="notice-places-{{ $notice->id }}" class="flex items-center gap-1.5 text-sm font-semibold text-gray-950 dark:text-white">
+            <x-ui.icon name="building-office" class="size-4 text-gray-400" /> Acheteur et lieux
+        </h3>
+        <dl class="mt-2 divide-y divide-gray-100 rounded-xl ring-1 ring-gray-950/5 dark:divide-white/10 dark:ring-white/10">
+            @foreach ($places as $label => $value)
+                <div class="grid gap-0.5 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+                    <dt class="text-sm text-gray-500">{{ $label }}</dt>
+                    <dd class="text-sm text-gray-950 dark:text-white">{{ $value }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
+@endif
+
+@if ($lots->isNotEmpty())
+    <section class="mt-6" aria-labelledby="notice-lots-{{ $notice->id }}">
+        <h3 id="notice-lots-{{ $notice->id }}" class="flex items-center gap-2 text-sm font-semibold text-gray-950 dark:text-white">
+            Lots <x-ui.badge>{{ $lots->count() }}</x-ui.badge>
+        </h3>
+        <ol class="mt-2 space-y-2">
+            @foreach ($lots as $lot)
+                <li class="flex gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
+                    <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-gray-900 text-xs font-semibold text-white dark:bg-white dark:text-gray-900" aria-label="Lot {{ $lot['number'] }}">{{ $lot['number'] }}</span>
+                    <span class="pt-0.5 text-sm leading-6 text-gray-800 dark:text-gray-200">{{ $lot['label'] }}</span>
+                </li>
+            @endforeach
+        </ol>
+    </section>
+@endif
+
+@if ($conditions)
+    <section class="mt-6" aria-labelledby="notice-conditions-{{ $notice->id }}">
+        <h3 id="notice-conditions-{{ $notice->id }}" class="text-sm font-semibold text-gray-950 dark:text-white">Conditions</h3>
+        <p class="mt-2 rounded-xl bg-gray-50 p-4 text-sm leading-6 text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ $conditions }}</p>
+    </section>
+@endif
+
+<section class="mt-6" aria-labelledby="notice-requirements-{{ $notice->id }}">
+    <h3 id="notice-requirements-{{ $notice->id }}" class="flex items-center gap-2 text-sm font-semibold text-gray-950 dark:text-white">
+        Pièces
+        @if ($requirements->isNotEmpty())
+            <x-ui.badge>{{ $requirements->count() }}</x-ui.badge>
+        @endif
+    </h3>
+    @if ($notice->requirements === null)
+        <p class="mt-2 text-sm text-gray-400">Non lu</p>
+    @elseif ($requirements->isEmpty())
+        <p class="mt-2 text-sm text-gray-400">{{ __('ui.not_written') }}</p>
+    @else
+        @foreach (['remettre', 'retirer'] as $requirementKind)
+            @php $items = $requirements->where('kind', $requirementKind); @endphp
+            @if ($items->isNotEmpty())
+                <p class="mt-3 text-xs font-semibold tracking-wide text-gray-500 uppercase">{{ \App\Support\CollectionLabels::requirement($requirementKind) }}</p>
+                <ul class="mt-1.5 space-y-1.5">
+                    @foreach ($items as $item)
+                        <li class="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
+                            <x-ui.icon name="check" class="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <span>{{ $item['label'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        @endforeach
+    @endif
+</section>
+
+@if ($missing !== [])
+    <p class="mt-6 border-t border-gray-100 pt-4 text-xs leading-5 text-gray-400 dark:border-white/10">
+        <span class="font-medium">{{ __('ui.not_written') }} dans l’avis :</span> {{ implode(', ', $missing) }}.
+    </p>
 @endif

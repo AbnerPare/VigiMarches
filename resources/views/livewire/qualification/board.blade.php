@@ -122,20 +122,12 @@
                 <x-slot:rail>
                     <x-ui.drawer-rail-button icon="building-office" :label="__('drawer.company')" :active="$showCompany" wire:click="toggleLinked('company')" />
                 </x-slot:rail>
-                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Une ligne par domaine, mot-clé, région ou agrément. Un montant vide reste vide.</p>
+                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Tapez un terme puis Entrée pour l’ajouter ; la croix le retire. Un montant vide reste vide.</p>
                 <form id="profile-form" class="grid gap-4" wire:submit="saveProfile">
-                    <x-ui.field label="Domaines, un par ligne">
-                        <x-ui.textarea rows="4" wire:model="domains" />
-                    </x-ui.field>
-                    <x-ui.field label="Mots-clés, un par ligne">
-                        <x-ui.textarea rows="5" wire:model="keywords" />
-                    </x-ui.field>
-                    <x-ui.field label="Régions, une par ligne">
-                        <x-ui.textarea rows="3" wire:model="regions" />
-                    </x-ui.field>
-                    <x-ui.field label="Agréments détenus, un par ligne">
-                        <x-ui.textarea rows="3" wire:model="approvals" />
-                    </x-ui.field>
+                    <x-ui.tag-input label="Domaines" placeholder="Ajouter un domaine" wire:model="domains" />
+                    <x-ui.tag-input label="Mots-clés" placeholder="Ajouter un mot-clé" wire:model="keywords" />
+                    <x-ui.tag-input label="Régions" placeholder="Ajouter une région" wire:model="regions" />
+                    <x-ui.tag-input label="Agréments détenus" placeholder="Ajouter un agrément" wire:model="approvals" />
                     <div class="grid gap-3 sm:grid-cols-2">
                         <x-ui.field label="Montant minimum">
                             <x-ui.input type="number" min="0" wire:model="amountMin" />

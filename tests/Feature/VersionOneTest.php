@@ -9,9 +9,11 @@ use App\Models\Notice;
 use App\Models\Qualification;
 use App\Models\Review;
 use App\Models\User;
+use App\Models\UserGroup;
+use App\Services\Qualification\RelevanceScorer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\ActsAsAdministrator;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\ActsAsAdministrator;
 use Tests\TestCase;
 
 class VersionOneTest extends TestCase
@@ -72,7 +74,7 @@ class VersionOneTest extends TestCase
             'object' => 'Campagne de communication à Ouagadougou',
             'details' => ['estimated_amount' => '12 000 000'],
         ]);
-        $scored = app(\App\Services\Qualification\RelevanceScorer::class)->propose($priced, $company->fresh());
+        $scored = app(RelevanceScorer::class)->propose($priced, $company->fresh());
         $this->assertStringContainsString('Ouagadougou', $scored->justification);
         $this->assertStringContainsString('en dehors de la fourchette du profil', $scored->justification);
         $this->assertNull($scored->opportunity);
@@ -101,7 +103,7 @@ class VersionOneTest extends TestCase
         ]);
         User::factory()->create([
             'company_id' => $company->id,
-            'role' => UserRole::Responsable,
+            'group_id' => UserGroup::idFor(UserRole::Responsable),
             'email' => 'responsable@filinfo.test',
         ]);
 
