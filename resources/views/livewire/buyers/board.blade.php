@@ -1,9 +1,11 @@
 <div>
     <x-ui.page-header heading="{{ __('nav.acheteurs') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.sync_buyers') }}" wire:click="sync" wire:loading.attr="disabled" wire:target="sync">
-                <x-ui.icon name="refresh" />
-            </x-ui.icon-button>
+            @can('acheteurs.ecrire')
+                <x-ui.icon-button tooltip="{{ __('screens.sync_buyers') }}" wire:click="sync" wire:loading.attr="disabled" wire:target="sync">
+                    <x-ui.icon name="refresh" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Le nom vient de l’autorité écrite dans l’avis. Le téléphone n’est recopié que s’il est déjà présent. Les lieux de retrait et de dépôt vides sont complétés depuis l’avis.</p>

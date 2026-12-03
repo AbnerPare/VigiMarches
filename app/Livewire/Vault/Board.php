@@ -6,10 +6,13 @@ namespace App\Livewire\Vault;
 
 use App\Http\Controllers\VersionTwoController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\VaultItem;
 use App\Models\VaultReminder;
 use App\Services\Qualification\CompanyDirectory;
+use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -21,7 +24,9 @@ class Board extends Component
     use CallsPageAction;
     use WithFileUploads;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
+    use WithResponsiveLists;
 
     public ?int $editingId = null;
 
@@ -141,6 +146,26 @@ class Board extends Component
         $this->status = 'Le régime fiscal est enregistré.';
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('vault', [
+                'label' => ['label' => 'Élément', 'min' => 16, 'grow' => 2.5],
+                'kind' => ['label' => __('ui.type'), 'min' => 7, 'grow' => null],
+                'amount' => ['label' => 'Montant', 'min' => 7, 'grow' => null],
+                'expiry' => ['label' => 'Échéance', 'min' => 8, 'grow' => null],
+            ], actions: true),
+            ListLayout::make('vault-reminders', [
+                'item' => ['label' => 'Pièce', 'min' => 16, 'grow' => 2],
+                'expiry' => ['label' => 'Échéance', 'min' => 9],
+                'status' => ['label' => __('ui.status'), 'min' => 9],
+            ]),
+        ];
+    }
+
     public function render(CompanyDirectory $companies): View
     {
         $company = $companies->current();
@@ -150,7 +175,7 @@ class Board extends Component
 
         return view('livewire.vault.board', [
             'company' => $company,
-            'items' => (clone $items)->latest('id')->paginate(15, pageName: 'fiches'),
+            'items' => (clone $items)->latest('id')->paginate($this->perPageFor('fiches'), pageName: 'fiches'),
             'recordCount' => (clone $items)->count(),
             'pieceCount' => (clone $items)->where('kind', 'piece')->count(),
             'referenceCount' => (clone $items)->whereIn('kind', ['reference', 'attestation'])->count(),
@@ -164,7 +189,7 @@ class Board extends Component
                 ->whereDate('remind_on', $today->toDateString())
                 ->whereHas('item', fn ($query) => $query->where('company_id', $company->id))
                 ->with('item')
-                ->paginate(15, pageName: 'rappels'),
+                ->paginate($this->perPageFor('rappels'), pageName: 'rappels'),
             'itemReminders' => $this->drawer && $this->editingId !== null
                 ? VaultReminder::query()->where('vault_item_id', $this->editingId)->orderBy('remind_on')->get()
                 : collect(),

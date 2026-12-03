@@ -40,89 +40,61 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'tasks'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('work.folder') }}</th>
-                        <th class="px-3 py-3">{{ __('work.milestone') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.date') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.status') }}</th>
-                        <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($tasks as $task)
-                        @php $late = $task->status === 'a_faire' && $task->due_on !== null && $task->due_on->toDateString() < $today; @endphp
-                        <tr class="align-top" wire:key="task-{{ $task->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'retard' ? {{ $late ? 'true' : 'false' }} : state === '{{ $task->status }}'))">
-                            <td class="px-3 py-3 font-medium text-gray-950 dark:text-white">{{ $task->notice->object }}</td>
-                            <td class="px-3 py-3">{{ $task->label }}</td>
-                            <td class="px-3 py-3">{{ $task->due_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">
-                                @if ($task->status === 'faite')
-                                    <x-ui.badge tone="success">{{ __('work.done_one') }}</x-ui.badge>
-                                @elseif ($late)
-                                    <x-ui.badge tone="danger">{{ __('work.late') }}</x-ui.badge>
-                                @else
-                                    <x-ui.badge tone="warning">{{ __('work.open') }}</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3">
-                                @if ($task->status !== 'faite')
-                                    @can('travail.ecrire')
-                                        <div class="flex justify-end">
-                                            <x-ui.icon-button tooltip="{{ __('work.mark_done') }}" wire:click="complete({{ $task->id }})" wire:loading.attr="disabled">
-                                                <x-ui.icon name="check" />
-                                            </x-ui.icon-button>
-                                        </div>
-                                    @endcan
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="5">{{ __('work.empty_tasks') }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['tasks']">
+            @forelse ($tasks as $task)
+                @php $late = $task->status === 'a_faire' && $task->due_on !== null && $task->due_on->toDateString() < $today; @endphp
+                <x-ui.list-row wire:key="task-{{ $task->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'retard' ? {{ $late ? 'true' : 'false' }} : state === '{{ $task->status }}'))">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="folder" class="font-medium text-gray-950 dark:text-white">{{ $task->notice->object }}</x-ui.list-cell>
+                        <x-ui.list-cell col="milestone">{{ $task->label }}</x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="date">{{ $task->due_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="status">
+                        @if ($task->status === 'faite')
+                            <x-ui.badge tone="success">{{ __('work.done_one') }}</x-ui.badge>
+                        @elseif ($late)
+                            <x-ui.badge tone="danger">{{ __('work.late') }}</x-ui.badge>
+                        @else
+                            <x-ui.badge tone="warning">{{ __('work.open') }}</x-ui.badge>
+                        @endif
+                    </x-ui.list-cell>
+                    <x-slot:actions>
+                        @if ($task->status !== 'faite')
+                            @can('travail.ecrire')
+                                <x-ui.icon-button tooltip="{{ __('work.mark_done') }}" wire:click="complete({{ $task->id }})" wire:loading.attr="disabled">
+                                    <x-ui.icon name="check" />
+                                </x-ui.icon-button>
+                            @endcan
+                        @endif
+                    </x-slot:actions>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>{{ __('work.empty_tasks') }}</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$tasks" />
     </x-ui.panel>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'notices'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[40rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('ui.notices') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.deadline') }}</th>
-                        <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($notices as $notice)
-                        <tr wire:key="plan-{{ $notice->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
-                            <td class="px-3 py-3 font-medium text-gray-950 dark:text-white">{{ $notice->object }}</td>
-                            <td class="px-3 py-3">{{ $notice->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">
-                                @can('travail.ecrire')
-                                    <div class="flex justify-end">
-                                        <x-ui.icon-button tooltip="{{ __('work.propose') }}" wire:click="plan({{ $notice->id }})" wire:loading.attr="disabled">
-                                            <x-ui.icon name="calendar" />
-                                        </x-ui.icon-button>
-                                    </div>
-                                @endcan
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="3">{{ __('work.empty_notices') }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['plannable']">
+            @forelse ($notices as $notice)
+                <x-ui.list-row wire:key="plan-{{ $notice->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="notice" class="font-medium text-gray-950 dark:text-white">{{ $notice->object }}</x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="deadline">{{ $notice->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-slot:actions>
+                        @can('travail.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('work.propose') }}" wire:click="plan({{ $notice->id }})" wire:loading.attr="disabled">
+                                <x-ui.icon name="calendar" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-slot:actions>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>{{ __('work.empty_notices') }}</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$notices" />
     </x-ui.panel>
 </div>

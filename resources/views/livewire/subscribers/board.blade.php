@@ -1,9 +1,11 @@
 <div>
     <x-ui.page-header heading="{{ __('nav.abonnes') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_a_subscriber') }}" wire:click="create">
-                <x-ui.icon name="plus" />
-            </x-ui.icon-button>
+            @can('abonnes.ecrire')
+                <x-ui.icon-button tooltip="{{ __('screens.save_a_subscriber') }}" wire:click="create">
+                    <x-ui.icon name="plus" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
@@ -56,7 +58,11 @@
                         @foreach ($alerts as $alert)
                             <div class="mt-3 flex items-start justify-between gap-2 border-t border-gray-100 pt-3 text-sm dark:border-white/10">
                                 <div>
-                                    <button type="button" class="text-left hover:underline" wire:click="showNotice({{ $alert->notice_id }})">{{ $alert->body }}</button>
+                                    @can('avis.lire')
+                                        <button type="button" class="text-left hover:underline" wire:click="showNotice({{ $alert->notice_id }})">{{ $alert->body }}</button>
+                                    @else
+                                        <span>{{ $alert->body }}</span>
+                                    @endcan
                                     <p class="text-gray-500">{{ $alert->status === 'validee_non_envoyee' ? 'Validée, non envoyée' : 'En attente' }}</p>
                                 </div>
                                 <div class="flex shrink-0 gap-2">

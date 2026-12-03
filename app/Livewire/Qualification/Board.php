@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Livewire\Qualification;
 
+use App\Http\Controllers\QualificationController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\Qualification;
 use App\Services\Qualification\CompanyDirectory;
-use App\Http\Controllers\QualificationController;
+use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -18,7 +21,9 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
+    use WithResponsiveLists;
 
     public string $domains = '';
 
@@ -81,6 +86,21 @@ class Board extends Component
         ]);
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('qualifications', [
+                'notice' => ['label' => __('ui.notices'), 'min' => 18, 'grow' => 3],
+                'score' => ['label' => 'Note', 'min' => 5, 'grow' => null],
+                'opportunity' => ['label' => 'Opportunité', 'min' => 7, 'grow' => null],
+                'decision' => ['label' => 'Décision', 'min' => 6, 'grow' => null],
+            ], actions: Gate::allows('qualification.valider')),
+        ];
+    }
+
     public function render(CompanyDirectory $companies): View
     {
         $company = $companies->current();
@@ -88,7 +108,7 @@ class Board extends Component
 
         return view('livewire.qualification.board', [
             'company' => $company,
-            'qualifications' => (clone $query)->with('notice')->orderByDesc('score')->orderByDesc('id')->paginate(15, pageName: 'notes'),
+            'qualifications' => (clone $query)->with('notice')->orderByDesc('score')->orderByDesc('id')->paginate($this->perPageFor('notes'), pageName: 'notes'),
             'recordCount' => (clone $query)->count(),
             'proposedCount' => (clone $query)->where('status', 'proposee')->count(),
             'retainedCount' => (clone $query)->where('status', 'retenu')->count(),

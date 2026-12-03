@@ -1,9 +1,11 @@
 <div x-data="{ formOpen: false }">
     <x-ui.page-header heading="{{ __('nav.execution') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_a_step') }}" wire:click="create">
-                <x-ui.icon name="plus" />
-            </x-ui.icon-button>
+            @can('execution.ecrire')
+                <x-ui.icon-button tooltip="{{ __('screens.save_a_step') }}" wire:click="create">
+                    <x-ui.icon name="plus" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Contrat, ordre de service, livrable, réception, facture et paiement. Une facture de Filinfo porte « TVA non applicable ». Les montants sont ceux que vous saisissez.</p>

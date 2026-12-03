@@ -12,14 +12,14 @@ class OcrRunner
     {
         return Binaries::resolve(config('vigimarches.ocr.tesseract'), [
             'C:\\Program Files\\Tesseract-OCR\\tesseract.exe',
-        ]);
+        ], 'tesseract');
     }
 
     public function ocrmypdf(): ?string
     {
         return Binaries::resolve(config('vigimarches.ocr.ocrmypdf'), [
             getenv('LOCALAPPDATA').'\\Programs\\Python\\Python312\\Scripts\\ocrmypdf.exe',
-        ]);
+        ], 'ocrmypdf');
     }
 
     public function recognizeImage(string $imagePath): string

@@ -60,7 +60,9 @@
                         @auth
                             <livewire:organization-select />
                             <div class="ms-auto flex min-w-0 flex-1 items-center justify-end gap-x-1 sm:gap-x-2 lg:gap-x-3">
-                                <livewire:header-search />
+                                @can('avis.lire')
+                                    <livewire:header-search />
+                                @endcan
                                 <livewire:header-notifications />
                                 <x-user-menu />
                             </div>
@@ -78,7 +80,7 @@
         <x-ui.confirm-modal />
         <script src="{{ asset('js/jquery-3.7.1.min.js') }}"></script>
         <script src="{{ asset('js/select2.min.js') }}"></script>
-        <script src="{{ asset('js/select2-boot.js') }}?v=12"></script>
+        <script src="{{ asset('js/select2-boot.js') }}?v=13"></script>
         <script src="{{ asset('js/confirm-modal.js') }}?v=1"></script>
         <script src="{{ asset('js/drawer.js') }}?v=4"></script>
         @livewireScripts

@@ -1,9 +1,11 @@
 <div x-data="{ formOpen: false }">
     <x-ui.page-header heading="{{ __('nav.concurrents') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_a_participation') }}" wire:click="create">
-                <x-ui.icon name="plus" />
-            </x-ui.icon-button>
+            @can('concurrents.ecrire')
+                <x-ui.icon-button tooltip="{{ __('screens.save_a_participation') }}" wire:click="create">
+                    <x-ui.icon name="plus" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
@@ -23,7 +25,9 @@
                         @forelse ($editingParticipations as $participation)
                             <div class="flex items-start justify-between gap-2 border-b border-gray-100 py-2 text-sm dark:border-white/10">
                                 <button type="button" class="text-left hover:underline" wire:click="editParticipation({{ $participation->id }})">{{ $participation->object }}</button>
-                                <button type="button" class="text-red-700" wire:click="deleteParticipation({{ $participation->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $participation->object]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">{{ __('confirm.delete') }}</button>
+                                @can('concurrents.supprimer')
+                                    <button type="button" class="text-red-700" wire:click="deleteParticipation({{ $participation->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $participation->object]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">{{ __('confirm.delete') }}</button>
+                                @endcan
                             </div>
                         @empty
                             <p class="text-sm text-gray-500">Aucune participation.</p>

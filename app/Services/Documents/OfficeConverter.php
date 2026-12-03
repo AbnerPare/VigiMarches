@@ -13,7 +13,7 @@ class OfficeConverter
     {
         return Binaries::resolve(config('vigimarches.documents.libreoffice'), [
             'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
-        ]);
+        ], 'soffice');
     }
 
     public function writeDocx(PhpWord $document, string $path): void

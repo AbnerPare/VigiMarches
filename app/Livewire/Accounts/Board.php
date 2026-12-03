@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Livewire\Accounts;
 
+use App\Livewire\Concerns\WithPerPage;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Support\GroupGrants;
+use App\Support\ListLayout;
 use App\Support\UserAccounts;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -21,6 +24,8 @@ use Livewire\WithPagination;
 class Board extends Component
 {
     use WithPagination;
+    use WithPerPage;
+    use WithResponsiveLists;
 
     /** Drawers that can open beside the user drawer. */
     private const LINKED = ['group'];
@@ -234,6 +239,21 @@ class Board extends Component
         }
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('users', [
+                'name' => ['label' => __('ui.name'), 'min' => 10, 'grow' => 1.2],
+                'email' => ['label' => __('ui.email'), 'min' => 12, 'grow' => 1.4],
+                'group' => ['label' => __('ui.group'), 'min' => 8],
+                'company' => ['label' => __('ui.company'), 'min' => 8],
+            ], actions: Gate::any(['comptes.ecrire', 'comptes.supprimer'])),
+        ];
+    }
+
     public function render(): View
     {
         Gate::authorize('comptes.lire');
@@ -249,7 +269,7 @@ class Board extends Component
             })
             ->when($this->group !== '', fn ($query) => $query->where('role', $this->group))
             ->orderBy('name')
-            ->paginate(15, pageName: 'utilisateurs');
+            ->paginate($this->perPageFor('utilisateurs'), pageName: 'utilisateurs');
 
         $editingUser = $this->drawer && $this->editingId !== null
             ? User::query()->with(['company', 'group'])->find($this->editingId)

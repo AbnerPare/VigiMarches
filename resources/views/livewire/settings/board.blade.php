@@ -127,42 +127,30 @@
             </div>
         </div>
         <x-ui.panel class="mt-4" flush>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[44rem] text-left text-sm">
-                    <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th class="px-3 py-3">{{ __('screens.permission') }}</th>
-                            <th class="px-3 py-3">{{ __('screens.capability') }}</th>
-                            <th class="px-3 py-3">{{ __('screens.section') }}</th>
-                            <th class="px-3 py-3">{{ __('ui.groups') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                        @forelse ($permissionRows as $row)
-                            <tr wire:key="perm-{{ $row['key'] }}">
-                                <td class="px-3 py-3 font-semibold text-gray-950 dark:text-white">{{ $row['module'] }}</td>
-                                <td class="px-3 py-3">{{ $row['action'] }}</td>
-                                <td class="px-3 py-3 text-gray-500">{{ $row['section'] }}</td>
-                                <td class="px-3 py-3">
-                                    <div class="flex flex-wrap gap-1">
-                                        @forelse ($row['holders'] as $holder)
-                                            <button type="button" wire:click="selectGroup({{ $holder['id'] }})" class="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900" aria-label="{{ __('ui.permissions') }} — {{ $holder['name'] }}">
-                                                <x-ui.badge>{{ $holder['name'] }}</x-ui.badge>
-                                            </button>
-                                        @empty
-                                            <span class="text-gray-500">{{ __('ui.none') }}</span>
-                                        @endforelse
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-3 py-8 text-center text-gray-500">{{ __('screens.no_permission_match') }}</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+            <x-ui.list :layout="$this->lists['permissions']">
+                @forelse ($permissionRows as $row)
+                    <x-ui.list-row wire:key="perm-{{ $row['key'] }}">
+                        <x-slot:primary>
+                            <x-ui.list-cell col="module" class="font-semibold text-gray-950 dark:text-white">{{ $row['module'] }}</x-ui.list-cell>
+                        </x-slot:primary>
+                        <x-ui.list-cell col="action">{{ $row['action'] }}</x-ui.list-cell>
+                        <x-ui.list-cell col="section" class="text-gray-500">{{ $row['section'] }}</x-ui.list-cell>
+                        <x-ui.list-cell col="groups">
+                            <div class="flex flex-wrap gap-1">
+                                @forelse ($row['holders'] as $holder)
+                                    <button type="button" wire:click="selectGroup({{ $holder['id'] }})" class="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900" aria-label="{{ __('ui.permissions') }} — {{ $holder['name'] }}">
+                                        <x-ui.badge>{{ $holder['name'] }}</x-ui.badge>
+                                    </button>
+                                @empty
+                                    <span class="text-gray-500">{{ __('ui.none') }}</span>
+                                @endforelse
+                            </div>
+                        </x-ui.list-cell>
+                    </x-ui.list-row>
+                @empty
+                    <x-ui.empty class="text-center">{{ __('screens.no_permission_match') }}</x-ui.empty>
+                @endforelse
+            </x-ui.list>
             <x-ui.pagination :paginator="$permissionRows" />
         </x-ui.panel>
     @else
@@ -185,56 +173,44 @@
         </div>
 
         <x-ui.panel class="mt-4" flush>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[40rem] text-left text-sm">
-                    <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th class="px-3 py-3">{{ __('ui.group') }}</th>
-                            <th class="px-3 py-3">{{ __('ui.accounts') }}</th>
-                            <th class="px-3 py-3">{{ __('ui.permissions') }}</th>
-                            <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                        @foreach ($groups as $group)
-                            @php
-                                $rightCount = $group->protected
-                                    ? count($modules) * count($actions)
-                                    : (int) $group->permissions_count;
-                            @endphp
-                            <tr wire:key="group-{{ $group->id }}" @class(['bg-green-50/60 dark:bg-green-900/10' => $drawer && $editingId === $group->id])>
-                                <td class="px-3 py-3">
-                                    <button type="button" class="font-semibold text-gray-950 hover:underline dark:text-white" wire:click="openGroup({{ $group->id }})">{{ $group->name }}</button>
-                                </td>
-                                <td class="px-3 py-3">{{ $counts[$group->slug] ?? 0 }}</td>
-                                <td class="px-3 py-3 tabular-nums">{{ $rightCount }}</td>
-                                <td class="px-3 py-3">
-                                    <div class="flex justify-end gap-1">
-                                        @can('parametres.ecrire')
-                                            <x-ui.icon-button tooltip="{{ __('screens.edit_group') }}" wire:click="openGroup({{ $group->id }})">
-                                                <x-ui.icon name="pencil" />
-                                            </x-ui.icon-button>
-                                        @endcan
-                                        <x-ui.icon-button tooltip="{{ __('ui.permissions') }}" wire:click="selectGroup({{ $group->id }})">
-                                            <x-ui.icon name="shield" />
-                                        </x-ui.icon-button>
-                                        <x-ui.icon-button tooltip="{{ __('ui.accounts') }}" wire:click="showMembers({{ $group->id }})">
-                                            <x-ui.icon name="users" />
-                                        </x-ui.icon-button>
-                                        @if (! $group->protected)
-                                            @can('parametres.supprimer')
-                                                <x-ui.icon-button tone="danger" tooltip="{{ __('screens.delete_group') }}" wire:click="deleteGroup({{ $group->id }})" data-vm-confirm="{{ __('confirm.delete_group_message', ['name' => $group->name]) }}" data-vm-confirm-title="{{ __('confirm.delete_group_title') }}">
-                                                    <x-ui.icon name="trash" />
-                                                </x-ui.icon-button>
-                                            @endcan
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <x-ui.list :layout="$this->lists['groups']">
+                @foreach ($groups as $group)
+                    @php
+                        $rightCount = $group->protected
+                            ? count($modules) * count($actions)
+                            : (int) $group->permissions_count;
+                    @endphp
+                    <x-ui.list-row wire:key="group-{{ $group->id }}" :class="Arr::toCssClasses(['bg-green-50/60 dark:bg-green-900/10' => $drawer && $editingId === $group->id])">
+                        <x-slot:primary>
+                            <x-ui.list-cell col="name">
+                                <button type="button" class="text-left font-semibold text-gray-950 hover:underline dark:text-white" wire:click="openGroup({{ $group->id }})">{{ $group->name }}</button>
+                            </x-ui.list-cell>
+                        </x-slot:primary>
+                        <x-ui.list-cell col="accounts">{{ $counts[$group->slug] ?? 0 }}</x-ui.list-cell>
+                        <x-ui.list-cell col="permissions" class="tabular-nums">{{ $rightCount }}</x-ui.list-cell>
+                        <x-slot:actions>
+                            @can('parametres.ecrire')
+                                <x-ui.icon-button tooltip="{{ __('screens.edit_group') }}" wire:click="openGroup({{ $group->id }})">
+                                    <x-ui.icon name="pencil" />
+                                </x-ui.icon-button>
+                            @endcan
+                            <x-ui.icon-button tooltip="{{ __('ui.permissions') }}" wire:click="selectGroup({{ $group->id }})">
+                                <x-ui.icon name="shield" />
+                            </x-ui.icon-button>
+                            <x-ui.icon-button tooltip="{{ __('ui.accounts') }}" wire:click="showMembers({{ $group->id }})">
+                                <x-ui.icon name="users" />
+                            </x-ui.icon-button>
+                            @if (! $group->protected)
+                                @can('parametres.supprimer')
+                                    <x-ui.icon-button tone="danger" tooltip="{{ __('screens.delete_group') }}" wire:click="deleteGroup({{ $group->id }})" data-vm-confirm="{{ __('confirm.delete_group_message', ['name' => $group->name]) }}" data-vm-confirm-title="{{ __('confirm.delete_group_title') }}">
+                                        <x-ui.icon name="trash" />
+                                    </x-ui.icon-button>
+                                @endcan
+                            @endif
+                        </x-slot:actions>
+                    </x-ui.list-row>
+                @endforeach
+            </x-ui.list>
             <x-ui.pagination :paginator="$groups" />
         </x-ui.panel>
     @endif

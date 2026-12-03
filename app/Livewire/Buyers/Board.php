@@ -6,6 +6,7 @@ namespace App\Livewire\Buyers;
 
 use App\Http\Controllers\VersionFourController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\Buyer;
 use App\Models\BuyerTouch;
@@ -18,6 +19,7 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
 
     public ?int $editingId = null;
@@ -86,7 +88,7 @@ class Board extends Component
     public function render(): View
     {
         return view('livewire.buyers.board', [
-            'buyers' => Buyer::query()->withCount('contacts')->orderBy('name')->paginate(15, pageName: 'acheteurs'),
+            'buyers' => Buyer::query()->withCount('contacts')->orderBy('name')->paginate($this->perPageFor('acheteurs'), pageName: 'acheteurs'),
             'buyer' => $this->editingId ? Buyer::query()->find($this->editingId) : null,
             'contacts' => $this->editingId
                 ? BuyerTouch::query()->where('buyer_id', $this->editingId)->latest('id')->get()

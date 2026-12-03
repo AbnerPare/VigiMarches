@@ -13,6 +13,8 @@ use_dns_when_possible: true
 composer_version: "2"
 web_environment: []
 corepack_enable: false
+webimage_extra_packages: [tesseract-ocr, tesseract-ocr-fra, ocrmypdf, libreoffice-writer-nogui]
+dbimage_extra_packages: [postgresql-16-pgvector]
 
 # Key features of DDEV's config.yaml:
 

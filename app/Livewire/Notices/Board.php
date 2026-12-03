@@ -7,13 +7,16 @@ namespace App\Livewire\Notices;
 use App\Enums\SourceCategory;
 use App\Http\Controllers\NoticeController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\Edition;
 use App\Models\Notice;
-use App\Models\Source;
 use App\Models\NoticeSighting;
+use App\Models\Source;
 use App\Services\Collection\CollectionRunner;
 use App\Services\Collection\IssueGapFinder;
+use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -23,7 +26,9 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
+    use WithResponsiveLists;
 
     public ?int $editingId = null;
 
@@ -111,6 +116,35 @@ class Board extends Component
         }
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('notices', [
+                'kind' => ['label' => __('ui.type'), 'min' => 6, 'grow' => null, 'primary' => true],
+                'object' => ['label' => __('ui.object'), 'min' => 16, 'grow' => 2.4, 'primary' => true],
+                'authority' => ['label' => __('ui.authority'), 'min' => 8],
+                'reference' => ['label' => __('ui.reference'), 'min' => 9],
+                'deadline' => ['label' => __('ui.deadline'), 'min' => 6, 'grow' => null],
+                'sources' => ['label' => __('ui.sources'), 'min' => 8],
+            ]),
+            ListLayout::make('editions', [
+                'title' => ['label' => 'Édition', 'min' => 14, 'grow' => 2],
+                'source' => ['label' => __('ui.source'), 'min' => 9],
+                'published' => ['label' => 'Parution', 'min' => 6, 'grow' => null],
+                'retrieved' => ['label' => 'Récupération', 'min' => 8, 'grow' => null],
+                'reading' => ['label' => 'Lecture', 'min' => 9],
+            ]),
+            ListLayout::make('sources', [
+                'name' => ['label' => __('ui.source'), 'min' => 16, 'grow' => 2],
+                'category' => ['label' => 'Catégorie', 'min' => 9],
+                'collected' => ['label' => 'Dernière collecte', 'min' => 9, 'grow' => null],
+            ]),
+        ];
+    }
+
     public function render(CollectionRunner $runner, IssueGapFinder $gaps): View
     {
         $runner->ensureSources();
@@ -121,9 +155,9 @@ class Board extends Component
             ->pluck('number');
 
         return view('livewire.notices.board', [
-            'sources' => Source::query()->orderByDesc('official')->orderBy('name')->paginate(15, pageName: 'sources'),
-            'notices' => Notice::query()->with(['sightings.source'])->latest('published_on')->latest('id')->paginate(15, pageName: 'avis'),
-            'editions' => Edition::query()->with('source')->orderByRaw('published_on is null')->orderByDesc('published_on')->orderByDesc('number')->paginate(15, pageName: 'editions'),
+            'sources' => Source::query()->orderByDesc('official')->orderBy('name')->paginate($this->perPageFor('sources'), pageName: 'sources'),
+            'notices' => Notice::query()->with(['sightings.source'])->latest('published_on')->latest('id')->paginate($this->perPageFor('avis'), pageName: 'avis'),
+            'editions' => Edition::query()->with('source')->orderByRaw('published_on is null')->orderByDesc('published_on')->orderByDesc('number')->paginate($this->perPageFor('editions'), pageName: 'editions'),
             'gaps' => $gaps->missing($numbers),
             'categories' => SourceCategory::cases(),
             'noticeCount' => Notice::query()->count(),

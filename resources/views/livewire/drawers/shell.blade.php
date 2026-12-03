@@ -12,27 +12,34 @@
             <x-slot:linked>
                 @foreach ($noticeLinked as $panel)
                     <x-ui.drawer-panel wire:key="shell-notice-{{ $panel }}" :title="__('drawer.'.$panel)" close="toggleNoticeLinked('{{ $panel }}')">
-                        @include('livewire.drawers.notice-links', $relations)
+                        @if ($panel === 'similar')
+                            @include('livewire.drawers.notice-similar', ['similar' => $similar])
+                        @else
+                            @include('livewire.drawers.notice-links', $relations)
+                        @endif
                     </x-ui.drawer-panel>
                 @endforeach
             </x-slot:linked>
             <x-slot:rail>
-                @foreach (['qualification' => 'document', 'decision' => 'check', 'response' => 'pencil', 'registration' => 'document', 'tasks' => 'calendar', 'alerts' => 'bell'] as $panel => $icon)
+                @foreach ($panels as $panel => [$relationKey, $icon])
                     <x-ui.drawer-rail-button
                         :icon="$icon"
                         :label="__('drawer.'.$panel)"
-                        :count="$relations[match ($panel) {
-                            'qualification' => 'qualifications',
-                            'decision' => 'decisions',
-                            'response' => 'responses',
-                            'registration' => 'registrations',
-                            'tasks' => 'tasks',
-                            default => 'alerts',
-                        }]->count()"
+                        :count="$relations[$relationKey]->count()"
                         :active="in_array($panel, $noticeLinked, true)"
                         wire:click="toggleNoticeLinked('{{ $panel }}')"
                     />
                 @endforeach
+                @if ($similar !== null)
+                    <x-ui.drawer-rail-divider />
+                    <x-ui.drawer-rail-button
+                        icon="spark"
+                        :label="__('drawer.similar')"
+                        :count="$similar->count()"
+                        :active="in_array('similar', $noticeLinked, true)"
+                        wire:click="toggleNoticeLinked('similar')"
+                    />
+                @endif
             </x-slot:rail>
             @include('livewire.drawers.notice-fields', ['notice' => $notice])
         </x-ui.drawer>
@@ -59,7 +66,9 @@
                         @else
                             <span class="font-medium">{{ $user->name }}</span>
                         @endif
-                        <div class="text-gray-500">{{ $user->email }}</div>
+                        @if ($canOpenUsers)
+                            <div class="text-gray-500">{{ $user->email }}</div>
+                        @endif
                     </li>
                 @empty
                     <li class="py-2 text-gray-500">{{ __('drawer.no_users') }}</li>

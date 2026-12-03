@@ -34,7 +34,9 @@
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex rounded-lg bg-white p-1 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" role="tablist">
             <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" x-on:click="section = 'scores'" :class="section === 'scores' ? 'bg-gray-900 text-white' : 'text-gray-600 dark:text-gray-300'" :aria-selected="section === 'scores'">Notes</button>
-            <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" wire:click="openProfile">Profil</button>
+            @can('qualification.ecrire')
+                <button type="button" class="rounded-md px-3 py-1.5 text-sm font-medium" role="tab" wire:click="openProfile">Profil</button>
+            @endcan
         </div>
         <div class="list-filter-row" x-show="section === 'scores'" x-cloak>
             <label class="list-filter-row__select">
@@ -54,60 +56,49 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'scores'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('ui.notices') }}</th>
-                        <th class="px-3 py-3">Note</th>
-                        <th class="px-3 py-3">Opportunité</th>
-                        <th class="px-3 py-3">Décision</th>
-                        <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($qualifications as $qualification)
-                        <tr class="align-top" wire:key="qualification-{{ $qualification->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!decision || decision === '{{ $qualification->status }}')">
-                            <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">
+        <x-ui.list :layout="$this->lists['qualifications']">
+            @forelse ($qualifications as $qualification)
+                <x-ui.list-row wire:key="qualification-{{ $qualification->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!decision || decision === '{{ $qualification->status }}')">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="notice">
+                            <div class="font-medium text-gray-950 dark:text-white">
+                                @can('avis.lire')
                                     <button type="button" class="text-left font-medium hover:underline" wire:click="showNotice({{ $qualification->notice_id }})">{{ $qualification->notice->object }}</button>
-                                </div>
-                                <div class="mt-1 text-gray-500">{{ $qualification->justification }}</div>
-                            </td>
-                            <td class="px-3 py-3">{{ $qualification->score === null ? 'Profil vide' : $qualification->score }}</td>
-                            <td class="px-3 py-3 text-gray-500">{{ $qualification->opportunity === null ? __('screens.unavailable') : $qualification->opportunity }}</td>
-                            <td class="px-3 py-3">
-                                @if ($qualification->status === 'retenu')
-                                    <x-ui.badge tone="success">Retenu</x-ui.badge>
-                                @elseif ($qualification->status === 'ecarte')
-                                    <x-ui.badge>Écarté</x-ui.badge>
                                 @else
-                                    <x-ui.badge tone="warning">Proposé</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3">
-                                @if ($qualification->status === 'proposee')
-                                    @can('qualification.valider')
-                                        <div class="flex justify-end gap-1">
-                                            <x-ui.icon-button tooltip="{{ __('screens.keep') }}" wire:click="decide({{ $qualification->id }}, 'retenu')" wire:loading.attr="disabled">
-                                                <x-ui.icon name="thumb-up" />
-                                            </x-ui.icon-button>
-                                            <x-ui.icon-button tooltip="{{ __('screens.drop') }}" wire:click="decide({{ $qualification->id }}, 'ecarte')" wire:loading.attr="disabled">
-                                                <x-ui.icon name="thumb-down" />
-                                            </x-ui.icon-button>
-                                        </div>
-                                    @endcan
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="5">Aucune note. Noter les avis après la collecte.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                                    <span class="font-medium">{{ $qualification->notice->object }}</span>
+                                @endcan
+                            </div>
+                            <div class="mt-1 text-gray-500">{{ $qualification->justification }}</div>
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="score">{{ $qualification->score === null ? 'Profil vide' : $qualification->score }}</x-ui.list-cell>
+                    <x-ui.list-cell col="opportunity" class="text-gray-500">{{ $qualification->opportunity === null ? __('screens.unavailable') : $qualification->opportunity }}</x-ui.list-cell>
+                    <x-ui.list-cell col="decision">
+                        @if ($qualification->status === 'retenu')
+                            <x-ui.badge tone="success">Retenu</x-ui.badge>
+                        @elseif ($qualification->status === 'ecarte')
+                            <x-ui.badge>Écarté</x-ui.badge>
+                        @else
+                            <x-ui.badge tone="warning">Proposé</x-ui.badge>
+                        @endif
+                    </x-ui.list-cell>
+                    <x-slot:actions>
+                        @if ($qualification->status === 'proposee')
+                            @can('qualification.valider')
+                                <x-ui.icon-button tooltip="{{ __('screens.keep') }}" wire:click="decide({{ $qualification->id }}, 'retenu')" wire:loading.attr="disabled">
+                                    <x-ui.icon name="thumb-up" />
+                                </x-ui.icon-button>
+                                <x-ui.icon-button tooltip="{{ __('screens.drop') }}" wire:click="decide({{ $qualification->id }}, 'ecarte')" wire:loading.attr="disabled">
+                                    <x-ui.icon name="thumb-down" />
+                                </x-ui.icon-button>
+                            @endcan
+                        @endif
+                    </x-slot:actions>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucune note. Noter les avis après la collecte.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$qualifications" />
     </x-ui.panel>
 

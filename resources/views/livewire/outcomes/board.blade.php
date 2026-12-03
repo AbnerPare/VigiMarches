@@ -1,9 +1,11 @@
 <div x-data="{ formOpen: false }">
     <x-ui.page-header heading="{{ __('nav.resultats') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_an_outcome') }}" wire:click="create">
-                <x-ui.icon name="plus" />
-            </x-ui.icon-button>
+            @can('resultats.ecrire')
+                <x-ui.icon-button tooltip="{{ __('screens.save_an_outcome') }}" wire:click="create">
+                    <x-ui.icon name="plus" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Le résultat, le rang, le motif et l’attributaire sont ceux que vous recopiez. Le délai de recours n’est calculé que si le texte écrit « délai de N jours ».</p>
@@ -11,7 +13,10 @@
         <p class="mt-4 rounded-lg bg-white px-4 py-3 text-sm text-gray-800 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-gray-200 dark:ring-white/10">{{ $status }}</p>
     @endif
     @if ($drawer)
-        @php $showNotice = $noticeId && in_array('notice', $linked, true); @endphp
+        @php
+            $canSeeNotice = $noticeId && auth()->user()->can('avis.lire');
+            $showNotice = $canSeeNotice && in_array('notice', $linked, true);
+        @endphp
         <x-ui.drawer :title="$editingId ? __('screens.edit') : __('screens.save_an_outcome')" :subtitle="$object" close="$wire.closeDrawer()" save="save" save-key="resultats" :panels="1 + count($linked)">
             <x-slot:linked>
                 @if ($showNotice)
@@ -28,7 +33,7 @@
                 @endif
             </x-slot:linked>
             <x-slot:rail>
-                @if ($noticeId)
+                @if ($canSeeNotice)
                     <x-ui.drawer-rail-button icon="document" :label="__('drawer.notice')" :active="$showNotice" wire:click="toggleLinked('notice')" />
                 @endif
                 @if ($editingId)
@@ -79,7 +84,7 @@
             @forelse ($outcomes as $outcome)
                 <li class="rounded border border-zinc-200 bg-white px-4 py-3" wire:key="outcome-{{ $outcome->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'recours' ? {{ $outcome->appeal_on ? 'true' : 'false' }} : {{ $outcome->appeal_on ? 'false' : 'true' }}))">
                     <button type="button" class="font-medium hover:underline" wire:click="edit({{ $outcome->id }})">{{ $outcome->object }}</button>
-                    @if ($outcome->notice_id)
+                    @if ($outcome->notice_id && auth()->user()->can('avis.lire'))
                         <button type="button" class="mt-1 block text-gray-500 hover:underline" wire:click="showNotice({{ $outcome->notice_id }})">{{ __('drawer.notice') }}</button>
                     @endif
                     <div class="mt-1 text-zinc-600">

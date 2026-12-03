@@ -9,33 +9,10 @@ use App\Http\Controllers\RevueController;
 use App\Http\Controllers\VersionFourController;
 use App\Http\Controllers\VersionThreeController;
 use App\Http\Controllers\VersionTwoController;
-use App\Models\Alert;
-use App\Models\Edition;
-use App\Models\Notice;
-use App\Models\Qualification;
-use App\Models\Review;
-use App\Models\Source;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', function () {
-        $ready = Schema::hasTable('notices');
-
-        $day = now()->timezone(config('vigimarches.timezone'))->toDateString();
-        $qualified = Schema::hasTable('qualifications');
-
-        return view('welcome', [
-            'noticeCount' => $ready ? Notice::query()->count() : 0,
-            'editionCount' => $ready ? Edition::query()->count() : 0,
-            'sourceCount' => $ready ? Source::query()->count() : 0,
-            'lastCollectedAt' => $ready ? Source::query()->max('last_collected_at') : null,
-            'proposedCount' => $qualified ? Qualification::query()->where('score', '>', 0)->where('status', '!=', 'ecarte')->count() : 0,
-            'reviewStatus' => $qualified ? Review::query()->whereDate('review_on', $day)->value('status') : null,
-            'reminderCount' => Schema::hasTable('alerts') ? Alert::query()->whereDate('remind_on', $day)->count() : 0,
-            'today' => now()->timezone(config('vigimarches.timezone'))->locale('fr')->isoFormat('dddd D MMMM YYYY'),
-        ]);
-    })->name('home');
+    Route::view('/', 'welcome')->name('home');
 
     Route::view('/comptes', 'accounts.index')->middleware('can:comptes.lire')->name('accounts');
     Route::view('/parametres', 'settings.index')->middleware('can:parametres.lire')->name('settings');

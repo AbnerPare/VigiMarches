@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Pgvector\Laravel\HasNeighbors;
+use Pgvector\Laravel\Vector;
 
 class Notice extends Model
 {
+    use HasNeighbors;
+
     protected $fillable = [
         'fingerprint',
         'kind',
@@ -21,6 +25,8 @@ class Notice extends Model
         'details',
     ];
 
+    protected $hidden = ['embedding'];
+
     protected function casts(): array
     {
         return [
@@ -29,6 +35,8 @@ class Notice extends Model
             'deadline_on' => 'date',
             'requirements' => 'array',
             'details' => 'array',
+            'embedding' => Vector::class,
+            'embedded_at' => 'datetime',
         ];
     }
 

@@ -6,14 +6,17 @@ namespace App\Livewire\Responses;
 
 use App\Http\Controllers\VersionTwoController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\BidResponse;
 use App\Models\Notice;
 use App\Models\Registration;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Suite\Rules;
-use Illuminate\Support\Facades\Gate;
+use App\Support\ListLayout;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -24,7 +27,9 @@ class Board extends Component
     use CallsPageAction;
     use WithFileUploads;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
+    use WithResponsiveLists;
 
     public ?int $editingId = null;
 
@@ -129,10 +134,24 @@ class Board extends Component
         ]);
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('responses', [
+                'title' => ['label' => 'Réponse', 'min' => 16, 'grow' => 2],
+                'status' => ['label' => __('ui.status'), 'min' => 6, 'grow' => null],
+                'gaps' => ['label' => 'Manques', 'min' => 14, 'grow' => 1.5],
+            ], actions: true),
+        ];
+    }
+
     public function render(CompanyDirectory $companies): View
     {
         $company = $companies->current();
-        $registrations = Registration::query()->where('company_id', $company->id)->latest('id')->paginate(15, pageName: 'inscriptions');
+        $registrations = Registration::query()->where('company_id', $company->id)->latest('id')->paginate($this->perPageFor('inscriptions'), pageName: 'inscriptions');
 
         foreach ($registrations as $registration) {
             $this->registers[$registration->id] ??= [
@@ -147,11 +166,12 @@ class Board extends Component
             fn (Notice $notice) => Rules::registrationNotice($notice->object),
         )->values();
         $page = $this->getPage('candidats');
+        $candidatesPerPage = $this->perPageFor('candidats');
 
         return view('livewire.responses.board', [
             'company' => $company,
             'notices' => Notice::query()->latest('id')->limit(80)->get(),
-            'responses' => (clone $responses)->with('notice')->latest('id')->paginate(15, pageName: 'reponses'),
+            'responses' => (clone $responses)->with('notice')->latest('id')->paginate($this->perPageFor('reponses'), pageName: 'reponses'),
             'responseCount' => (clone $responses)->count(),
             'proposedCount' => (clone $responses)->where('status', 'proposee')->count(),
             'validatedCount' => (clone $responses)->where('status', 'validee')->count(),
@@ -159,9 +179,9 @@ class Board extends Component
             'registrations' => $registrations,
             'registrationCount' => $registrations->total(),
             'candidates' => new LengthAwarePaginator(
-                $filtered->forPage($page, 15)->values(),
+                $filtered->forPage($page, $candidatesPerPage)->values(),
                 $filtered->count(),
-                15,
+                $candidatesPerPage,
                 $page,
                 ['pageName' => 'candidats', 'path' => LengthAwarePaginator::resolveCurrentPath()],
             ),

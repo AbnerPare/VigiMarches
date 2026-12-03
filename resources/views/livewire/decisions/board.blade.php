@@ -61,58 +61,48 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'records'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[56rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('ui.notices') }}</th>
-                        <th class="px-3 py-3">Choix</th>
-                        <th class="px-3 py-3">Auteur</th>
-                        <th class="px-3 py-3">Enregistré</th>
-                        <th class="px-3 py-3">{{ __('ui.deadline') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($decisions as $decision)
-                        @php [$choiceLabel, $choiceTone] = DecisionLabels::choice($decision->choice); @endphp
-                        <tr class="align-top" wire:key="decision-{{ $decision->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!choice || choice === '{{ $decision->choice }}')">
-                            <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">
-                                    @can('decision.valider')
-                                        <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $decision->id }})">{{ $decision->notice->object }}</button>
-                                    @else
-                                        {{ $decision->notice->object }}
-                                    @endcan
-                                </div>
-                                <div class="mt-1 text-gray-500">{{ $decision->motive }}</div>
-                                @if ($reason = DecisionLabels::block($decision->blocked_reason))
-                                    <div class="mt-1 text-red-700 dark:text-red-400">{{ $reason }}</div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3"><x-ui.badge :tone="$choiceTone">{{ $choiceLabel }}</x-ui.badge></td>
-                            <td class="px-3 py-3">{{ $decision->author_name ?: __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">{{ $decision->decided_at?->timezone(config('vigimarches.timezone'))->locale('fr')->isoFormat('D MMMM YYYY HH:mm') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">
-                                {{ $decision->notice->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}
-                                @if (is_array($decision->notice->details) && filled($decision->notice->details['deadline_time'] ?? null))
-                                    <div class="text-gray-500">{{ $decision->notice->details['deadline_time'] }}</div>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="5">Aucune décision. Une décision se prend sur un avis qui n’a pas été écarté.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['decisions']">
+            @forelse ($decisions as $decision)
+                @php [$choiceLabel, $choiceTone] = DecisionLabels::choice($decision->choice); @endphp
+                <x-ui.list-row wire:key="decision-{{ $decision->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!choice || choice === '{{ $decision->choice }}')">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="notice">
+                            <div class="font-medium text-gray-950 dark:text-white">
+                                @can('decision.valider')
+                                    <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $decision->id }})">{{ $decision->notice->object }}</button>
+                                @else
+                                    {{ $decision->notice->object }}
+                                @endcan
+                            </div>
+                            <div class="mt-1 text-gray-500">{{ $decision->motive }}</div>
+                            @if ($reason = DecisionLabels::block($decision->blocked_reason))
+                                <div class="mt-1 text-red-700 dark:text-red-400">{{ $reason }}</div>
+                            @endif
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="choice"><x-ui.badge :tone="$choiceTone">{{ $choiceLabel }}</x-ui.badge></x-ui.list-cell>
+                    <x-ui.list-cell col="author">{{ $decision->author_name ?: __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="decided">{{ $decision->decided_at?->timezone(config('vigimarches.timezone'))->locale('fr')->isoFormat('D MMMM YYYY HH:mm') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="deadline">
+                        {{ $decision->notice->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}
+                        @if (is_array($decision->notice->details) && filled($decision->notice->details['deadline_time'] ?? null))
+                            <div class="text-gray-500">{{ $decision->notice->details['deadline_time'] }}</div>
+                        @endif
+                    </x-ui.list-cell>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucune décision. Une décision se prend sur un avis qui n’a pas été écarté.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$decisions" />
     </x-ui.panel>
 
     @can('decision.valider')
         @if ($drawer)
-            @php $showNotice = $editingId && $noticeId && in_array('notice', $linked, true); @endphp
+            @php
+                $canSeeNotice = $noticeId && auth()->user()->can('avis.lire');
+                $showNotice = $editingId && $canSeeNotice && in_array('notice', $linked, true);
+            @endphp
             <x-ui.drawer
                 wire:key="decision-drawer-{{ $editingId ?? 'new' }}"
                 :title="$editingId ? __('screens.decision_sheet') : __('screens.record_decision')"
@@ -127,7 +117,7 @@
                     @endif
                 </x-slot:linked>
                 <x-slot:rail>
-                    @if ($noticeId)
+                    @if ($canSeeNotice)
                         <x-ui.drawer-rail-button icon="document" :label="__('drawer.notice')" :active="$showNotice" wire:click="toggleLinked('notice')" />
                     @endif
                     @if ($editingId)

@@ -6,6 +6,7 @@ namespace App\Livewire\Competitors;
 
 use App\Http\Controllers\VersionFourController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\Competitor;
 use App\Models\Participation;
@@ -18,6 +19,7 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
 
     public ?int $editingId = null;
@@ -148,7 +150,7 @@ class Board extends Component
 
     public function render(): View
     {
-        $competitors = Competitor::query()->with('participations')->orderBy('name')->paginate(15, pageName: 'concurrents');
+        $competitors = Competitor::query()->with('participations')->orderBy('name')->paginate($this->perPageFor('concurrents'), pageName: 'concurrents');
         $competitors->setCollection($competitors->getCollection()->map(function (Competitor $competitor) {
             $rows = $competitor->participations;
             $total = $rows->count();

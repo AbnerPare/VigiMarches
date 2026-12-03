@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Buyers\Board as BuyersBoard;
 use App\Livewire\Compliance\Board as ComplianceBoard;
 use App\Livewire\Competitors\Board as CompetitorsBoard;
+use App\Livewire\Drawers\NoticePanel;
 use App\Livewire\Drawers\Shell;
 use App\Livewire\Execution\Board as ExecutionBoard;
 use App\Livewire\Outcomes\Board as OutcomesBoard;
@@ -21,7 +22,9 @@ use App\Models\Regulation;
 use App\Models\Subscriber;
 use App\Models\SubscriberAlert;
 use App\Models\User;
+use App\Models\UserGroup;
 use App\Services\Qualification\CompanyDirectory;
+use App\Support\GroupGrants;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Concerns\ActsAsAdministrator;
@@ -248,5 +251,38 @@ class RecordDrawersTest extends TestCase
             ->assertSee('Décision');
 
         $this->assertInstanceOf(Company::class, $company);
+    }
+
+    public function test_modules_without_permission_stay_hidden(): void
+    {
+        $notice = Notice::query()->create([
+            'fingerprint' => 'ref:CACHE',
+            'kind' => 'avis',
+            'object' => 'Avis réservé à la veille',
+        ]);
+        $group = UserGroup::query()->create(['name' => 'Concurrents seuls', 'slug' => 'concurrents-seuls']);
+        GroupGrants::save($group, ['concurrents' => ['lire' => true]]);
+        $this->actingAs(User::factory()->create(['role' => $group->slug, 'group_id' => $group->id]));
+
+        $this->get('/concurrents?avis='.$notice->id)
+            ->assertOk()
+            ->assertDontSee('Avis réservé à la veille')
+            ->assertDontSee('id="header-search"', false)
+            ->assertDontSee('wire:click="create"', false);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('Avis en base')
+            ->assertDontSee('Ouvrir la qualification')
+            ->assertDontSee('Ouvrir la revue');
+
+        $this->get('/avis')->assertForbidden();
+
+        Livewire::test(Shell::class)
+            ->dispatch('open-notice', id: $notice->id)
+            ->assertSet('noticeId', null);
+
+        Livewire::test(NoticePanel::class, ['noticeId' => $notice->id])
+            ->assertForbidden();
     }
 }

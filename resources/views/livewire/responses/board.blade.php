@@ -52,91 +52,80 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'responses'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[52rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">Réponse</th>
-                        <th class="px-3 py-3">{{ __('ui.status') }}</th>
-                        <th class="px-3 py-3">Manques</th>
-                        <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($responses as $response)
-                        @php $missing = is_array($response->gaps) && $response->gaps !== []; @endphp
-                        <tr class="align-top" wire:key="response-{{ $response->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'manques' ? {{ $missing ? 'true' : 'false' }} : state === '{{ $response->status }}'))">
-                            <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">
-                                    @can('reponses.ecrire')
-                                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $response->id }})">{{ $response->title }}</button>
-                                    @else
-                                        {{ $response->title }}
-                                    @endcan
-                                </div>
-                                @if ($response->notice)
-                                    <div class="mt-1 text-gray-500">{{ $response->notice->object }}</div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3">
-                                @if ($response->status === 'validee')
-                                    <x-ui.badge tone="success">Validée</x-ui.badge>
+        <x-ui.list :layout="$this->lists['responses']">
+            @forelse ($responses as $response)
+                @php $missing = is_array($response->gaps) && $response->gaps !== []; @endphp
+                <x-ui.list-row wire:key="response-{{ $response->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'manques' ? {{ $missing ? 'true' : 'false' }} : state === '{{ $response->status }}'))">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="title">
+                            <div class="font-medium text-gray-950 dark:text-white">
+                                @can('reponses.ecrire')
+                                    <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $response->id }})">{{ $response->title }}</button>
                                 @else
-                                    <x-ui.badge tone="warning">Proposée</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3">
-                                @if ($missing)
-                                    <ul class="space-y-1 text-red-700 dark:text-red-400">
-                                        @foreach ($response->gaps as $gap)
-                                            <li>{{ $gap }}</li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <span class="text-gray-500">Aucun manque relevé.</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3">
-                                <div class="flex justify-end gap-1">
-                                    @if ($response->document_path)
-                                        <x-ui.icon-button tooltip="{{ __('ui.download') }}" href="{{ url('/reponses/'.$response->id.'/document') }}">
-                                            <x-ui.icon name="download" />
-                                        </x-ui.icon-button>
-                                    @endif
-                                    @can('reponses.ecrire')
-                                        <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $response->id }})">
-                                            <x-ui.icon name="pencil" />
-                                        </x-ui.icon-button>
-                                    @endcan
-                                    @can('reponses.supprimer')
-                                        <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $response->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $response->title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
-                                            <x-ui.icon name="trash" />
-                                        </x-ui.icon-button>
-                                    @endcan
-                                    @if ($response->status !== 'validee' && ! $missing)
-                                        @can('reponses.valider')
-                                            <x-ui.icon-button tooltip="{{ __('ui.validate') }}" wire:click="validateResponse({{ $response->id }})" wire:loading.attr="disabled">
-                                                <x-ui.icon name="check" />
-                                            </x-ui.icon-button>
-                                        @endcan
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="4">Aucune réponse préparée. Le texte de l’avis, ou un PDF qui contient déjà du texte, se dépose ici.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                                    {{ $response->title }}
+                                @endcan
+                            </div>
+                            @if ($response->notice)
+                                <div class="mt-1 text-gray-500">{{ $response->notice->object }}</div>
+                            @endif
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="status">
+                        @if ($response->status === 'validee')
+                            <x-ui.badge tone="success">Validée</x-ui.badge>
+                        @else
+                            <x-ui.badge tone="warning">Proposée</x-ui.badge>
+                        @endif
+                    </x-ui.list-cell>
+                    <x-ui.list-cell col="gaps">
+                        @if ($missing)
+                            <ul class="space-y-1 text-red-700 dark:text-red-400">
+                                @foreach ($response->gaps as $gap)
+                                    <li>{{ $gap }}</li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <span class="text-gray-500">Aucun manque relevé.</span>
+                        @endif
+                    </x-ui.list-cell>
+                    <x-slot:actions>
+                        @if ($response->document_path)
+                            <x-ui.icon-button tooltip="{{ __('ui.download') }}" href="{{ url('/reponses/'.$response->id.'/document') }}">
+                                <x-ui.icon name="download" />
+                            </x-ui.icon-button>
+                        @endif
+                        @can('reponses.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $response->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @can('reponses.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $response->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $response->title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @if ($response->status !== 'validee' && ! $missing)
+                            @can('reponses.valider')
+                                <x-ui.icon-button tooltip="{{ __('ui.validate') }}" wire:click="validateResponse({{ $response->id }})" wire:loading.attr="disabled">
+                                    <x-ui.icon name="check" />
+                                </x-ui.icon-button>
+                            @endcan
+                        @endif
+                    </x-slot:actions>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucune réponse préparée. Le texte de l’avis, ou un PDF qui contient déjà du texte, se dépose ici.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$responses" />
     </x-ui.panel>
 
     @can('reponses.ecrire')
         @if ($drawer)
-            @php $showNotice = $editingId && $noticeId && in_array('notice', $linked, true); @endphp
+            @php
+                $canSeeNotice = $noticeId && auth()->user()->can('avis.lire');
+                $showNotice = $editingId && $canSeeNotice && in_array('notice', $linked, true);
+            @endphp
             <x-ui.drawer
                 wire:key="response-drawer-{{ $editingId ?? 'new' }}"
                 :title="$editingId ? __('screens.edit') : __('screens.prepare_response')"
@@ -152,7 +141,7 @@
                     @endif
                 </x-slot:linked>
                 <x-slot:rail>
-                    @if ($noticeId)
+                    @if ($canSeeNotice)
                         <x-ui.drawer-rail-button icon="document" :label="__('drawer.notice')" :active="$showNotice" wire:click="toggleLinked('notice')" />
                     @endif
                     @if ($editingId)

@@ -138,7 +138,7 @@ class LivewirePagesTest extends TestCase
 
         User::factory()->count(15)->create();
 
-        $this->get('/comptes')->assertOk()->assertSee('Suivant', false)->assertSee('Chercher dans la liste');
+        $this->get('/comptes')->assertOk()->assertSee('Page suivante', false)->assertSee('Chercher dans la liste');
     }
 
     public function test_related_drawers_edit_a_member_and_a_group(): void

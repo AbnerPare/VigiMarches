@@ -1,9 +1,11 @@
 <div x-data="{ formOpen: false }">
     <x-ui.page-header heading="{{ __('screens.regulatory') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.save_a_text') }}" wire:click="create">
-                <x-ui.icon name="plus" />
-            </x-ui.icon-button>
+            @can('textes.ecrire')
+                <x-ui.icon-button tooltip="{{ __('screens.save_a_text') }}" wire:click="create">
+                    <x-ui.icon name="plus" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Un texte collé ici reste proposé. Il ne devient une règle de l’entreprise qu’après validation humaine.</p>
@@ -45,7 +47,7 @@
         <ul class="space-y-2 text-sm">
             @forelse ($texts as $text)
                 <li class="relative rounded border border-zinc-200 bg-white px-4 py-3 pr-16" wire:key="text-{{ $text->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $text->status }}')">
-                    @if ($text->status !== 'validee')
+                    @if ($text->status !== 'validee' && auth()->user()->can('textes.valider'))
                         <div class="absolute right-2 top-2">
                             <x-ui.icon-button tooltip="{{ __('screens.validate_rule') }}" wire:click="validateRegulation({{ $text->id }})" wire:loading.attr="disabled">
                                 <x-ui.icon name="check" />

@@ -6,6 +6,7 @@ namespace App\Livewire\Compliance;
 
 use App\Http\Controllers\VersionFourController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\Appeal;
 use App\Models\Outcome;
@@ -18,6 +19,7 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
 
     public ?int $editingId = null;
@@ -94,7 +96,7 @@ class Board extends Component
     public function render(): View
     {
         return view('livewire.compliance.board', [
-            'appeals' => Appeal::query()->latest('id')->paginate(15, pageName: 'recours'),
+            'appeals' => Appeal::query()->latest('id')->paginate($this->perPageFor('recours'), pageName: 'recours'),
             'outcomes' => Outcome::query()->latest('id')->get(),
             'linkedOutcome' => $this->outcomeId ? Outcome::query()->find($this->outcomeId) : null,
         ]);

@@ -21,7 +21,9 @@
                 @else
                     <span class="font-medium">{{ $user->name }}</span>
                 @endif
-                <div class="text-gray-500">{{ $user->email }}</div>
+                @if ($canOpenUsers)
+                    <div class="text-gray-500">{{ $user->email }}</div>
+                @endif
             </li>
         @empty
             <li class="py-2 text-gray-500">{{ __('ui.not_written') }}</li>

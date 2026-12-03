@@ -1,9 +1,11 @@
 <div>
     <x-ui.page-header heading="{{ __('screens.compliance') }}">
         <x-slot:actions>
-            <x-ui.icon-button tooltip="{{ __('screens.prepare_an_internal') }}" wire:click="create">
-                <x-ui.icon name="plus" />
-            </x-ui.icon-button>
+            @can('conformite.valider')
+                <x-ui.icon-button tooltip="{{ __('screens.prepare_an_internal') }}" wire:click="create">
+                    <x-ui.icon name="plus" />
+                </x-ui.icon-button>
+            @endcan
         </x-slot:actions>
     </x-ui.page-header>
     <p class="mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Le projet reprend les faits saisis. Il reste interne et rappelle qu’un conseil juridique doit le relire avant tout dépôt. Le logiciel ne dépose rien.</p>

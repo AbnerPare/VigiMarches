@@ -29,3 +29,7 @@ Schedule::command('vigimarches:coffre')
     ->dailyAt('04:15')
     ->timezone(config('vigimarches.timezone'))
     ->withoutOverlapping();
+
+Schedule::command('vigimarches:embeddings')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping();

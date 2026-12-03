@@ -6,6 +6,7 @@ namespace App\Livewire\Outcomes;
 
 use App\Http\Controllers\VersionThreeController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\ContractEvent;
 use App\Models\Notice;
@@ -19,6 +20,7 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
 
     public ?int $editingId = null;
@@ -111,7 +113,7 @@ class Board extends Component
     public function render(): View
     {
         return view('livewire.outcomes.board', [
-            'outcomes' => Outcome::query()->latest('id')->paginate(15, pageName: 'resultats'),
+            'outcomes' => Outcome::query()->latest('id')->paginate($this->perPageFor('resultats'), pageName: 'resultats'),
             'notices' => Notice::query()->latest('id')->limit(80)->get(),
             'steps' => $this->editingId ? ContractEvent::query()->where('outcome_id', $this->editingId)->latest('id')->get() : collect(),
         ]);

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Livewire\Settings;
 
 use App\Enums\UserRole;
+use App\Livewire\Concerns\WithPerPage;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Support\Access;
 use App\Support\GroupGrants;
+use App\Support\ListLayout;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -24,6 +27,8 @@ use Livewire\WithPagination;
 class Board extends Component
 {
     use WithPagination;
+    use WithPerPage;
+    use WithResponsiveLists;
 
     /** Sections reachable from the hub cards or the URL. */
     private const SECTIONS = ['hub', 'groups', 'permissions'];
@@ -361,6 +366,26 @@ class Board extends Component
             : __('messages.permissions_saved');
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('permissions', [
+                'module' => ['label' => __('screens.permission'), 'min' => 10],
+                'action' => ['label' => __('screens.capability'), 'min' => 8],
+                'section' => ['label' => __('screens.section'), 'min' => 8],
+                'groups' => ['label' => __('ui.groups'), 'min' => 12, 'grow' => 1.6],
+            ]),
+            ListLayout::make('groups', [
+                'name' => ['label' => __('ui.group'), 'min' => 12, 'grow' => 2],
+                'accounts' => ['label' => __('ui.accounts'), 'min' => 6],
+                'permissions' => ['label' => __('ui.permissions'), 'min' => 6],
+            ], actions: true),
+        ];
+    }
+
     public function render(): View
     {
         Gate::authorize('parametres.lire');
@@ -382,7 +407,7 @@ class Board extends Component
                 'userCount' => User::query()->count(),
             ],
             'permissionRows' => $this->section === 'permissions' ? $this->permissionRows() : null,
-            'groups' => (clone $groups)->paginate(15, pageName: 'groupes'),
+            'groups' => (clone $groups)->paginate($this->perPageFor('groupes'), pageName: 'groupes'),
             'modules' => Access::modules(),
             'moduleGroups' => Access::moduleGroups(),
             'actions' => Access::actions(),
@@ -437,7 +462,7 @@ class Board extends Component
             }
         }
 
-        $perPage = 15;
+        $perPage = $this->perPageFor('permissions');
         $page = max(1, $this->getPage('permissions'));
         $lastPage = max(1, (int) ceil(count($rows) / $perPage));
         $page = min($page, $lastPage);

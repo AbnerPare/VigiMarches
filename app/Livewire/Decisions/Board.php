@@ -6,12 +6,15 @@ namespace App\Livewire\Decisions;
 
 use App\Http\Controllers\VersionTwoController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
+use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\Decision;
 use App\Models\Notice;
 use App\Models\Qualification;
 use App\Models\VaultItem;
 use App\Services\Qualification\CompanyDirectory;
+use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -21,7 +24,9 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
+    use WithResponsiveLists;
 
     public ?int $editingId = null;
 
@@ -121,6 +126,22 @@ class Board extends Component
         }
     }
 
+    /**
+     * @return list<ListLayout>
+     */
+    protected function listLayouts(): array
+    {
+        return [
+            ListLayout::make('decisions', [
+                'notice' => ['label' => __('ui.notices'), 'min' => 18, 'grow' => 3],
+                'choice' => ['label' => 'Choix', 'min' => 7, 'grow' => null],
+                'author' => ['label' => 'Auteur', 'min' => 8],
+                'decided' => ['label' => 'Enregistré', 'min' => 9, 'grow' => null],
+                'deadline' => ['label' => __('ui.deadline'), 'min' => 8, 'grow' => null],
+            ]),
+        ];
+    }
+
     public function render(CompanyDirectory $companies): View
     {
         $company = $companies->current();
@@ -134,7 +155,7 @@ class Board extends Component
                 ->orderByDesc('id')
                 ->limit(80)
                 ->get(),
-            'decisions' => (clone $decisions)->with('notice')->latest('id')->paginate(15, pageName: 'fiches'),
+            'decisions' => (clone $decisions)->with('notice')->latest('id')->paginate($this->perPageFor('fiches'), pageName: 'fiches'),
             'recordCount' => (clone $decisions)->count(),
             'respondCount' => (clone $decisions)->where('choice', 'repondre')->count(),
             'waitCount' => (clone $decisions)->where('choice', 'attendre')->count(),

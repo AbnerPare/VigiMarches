@@ -55,7 +55,6 @@
             'items' => [
                 ['label' => __('nav.comptes'), 'href' => url('/comptes'), 'active' => request()->is('comptes'), 'ability' => 'comptes.lire'],
                 ['label' => __('nav.parametres'), 'href' => url('/parametres'), 'active' => request()->is('parametres'), 'ability' => 'parametres.lire'],
-                ['label' => __('nav.profile'), 'href' => route('profile.edit'), 'active' => request()->is('profile')],
                 ['label' => __('nav.files'), 'href' => url('/horizon'), 'active' => request()->is('horizon*'), 'ability' => 'files'],
             ],
         ],

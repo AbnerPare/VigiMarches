@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\Concerns;
 
+use App\Support\NoticeRelations;
+
 /**
  * Shared drawer state: the main record, one or more linked panels, and a related record opened beside them.
  */
@@ -70,6 +72,10 @@ trait WithRecordDrawer
 
     public function showNotice(int $noticeId): void
     {
+        if (! NoticeRelations::canView()) {
+            return;
+        }
+
         $this->dispatch('open-notice', id: $noticeId);
     }
 

@@ -58,6 +58,9 @@ return [
         'fast_model' => env('INFOMANIAK_AI_MODEL_FAST'),
         'large_model' => env('INFOMANIAK_AI_MODEL_LARGE'),
         'embedding_model' => env('INFOMANIAK_AI_EMBEDDING_MODEL'),
+        'embedding_batch' => (int) env('INFOMANIAK_AI_EMBEDDING_BATCH', 32),
+        // Cosine distance beyond which a notice is no longer considered close (0 = identical, 2 = opposite).
+        'embedding_max_distance' => (float) env('INFOMANIAK_AI_EMBEDDING_MAX_DISTANCE', 0.5),
         'vision_model' => env('INFOMANIAK_AI_VISION_MODEL'),
         'whisper_model' => env('INFOMANIAK_AI_WHISPER_MODEL'),
         'monthly_limit' => env('INFOMANIAK_AI_MONTHLY_LIMIT'),

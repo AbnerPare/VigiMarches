@@ -26,7 +26,7 @@
             width: '100%',
             allowClear: clearable,
             placeholder: clearable ? { id: '', text: emptyOption.textContent.trim() } : undefined,
-            minimumResultsForSearch: organization ? 5 : 0,
+            minimumResultsForSearch: select.dataset.select2Search === 'false' ? Infinity : (organization ? 5 : 0),
             dropdownParent: jQuery(document.body),
             dropdownCssClass: organization ? 'organization-select2-dropdown' : 'filter-select2-dropdown',
             language: {

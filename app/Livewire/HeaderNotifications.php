@@ -6,6 +6,7 @@ namespace App\Livewire;
 
 use App\Models\Alert;
 use App\Services\Qualification\CompanyDirectory;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -13,6 +14,13 @@ class HeaderNotifications extends Component
 {
     public function render(CompanyDirectory $companies): View
     {
+        if (Gate::none(['avis.lire', 'revue.lire'])) {
+            return view('livewire.header-notifications', [
+                'alerts' => collect(),
+                'count' => 0,
+            ]);
+        }
+
         $companyId = $companies->current()->id;
         $today = now()->timezone(config('vigimarches.timezone'))->toDateString();
 

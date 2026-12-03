@@ -7,6 +7,14 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* Tailwind 4 dropped the pointer cursor on buttons (pagination, icon buttons, tabs). */
+@layer base {
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -122,6 +130,100 @@ html.dark .app-icon-button {
 
 html.dark .app-icon-button:hover {
     background: #4b5563;
+}
+
+/*
+ * Responsive lists (x-ui.list). Narrow by default: each row is a card.
+ * The wide grid is switched on by the container query printed with each list.
+ */
+.vm-list {
+    container-type: inline-size;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.vm-list__head {
+    display: none;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.vm-list__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        'primary actions'
+        'secondary secondary';
+    gap: 0.625rem 1rem;
+    padding: 0.875rem 1rem;
+}
+
+.vm-list[data-actions='0'] .vm-list__row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        'primary'
+        'secondary';
+}
+
+.vm-list__row--head {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.vm-list__group--primary {
+    grid-area: primary;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.vm-list__group--secondary {
+    grid-area: secondary;
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.625rem 1rem;
+}
+
+.vm-list__group--secondary:not(:has(*)) {
+    display: none;
+}
+
+.vm-list__cell {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.vm-list__group--secondary > .vm-list__cell::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.vm-list__actions {
+    grid-area: actions;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    text-align: end;
+}
+
+html.dark .vm-list__head {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+html.dark .vm-list__row--head,
+html.dark .vm-list__group--secondary > .vm-list__cell::before {
+    color: #9ca3af;
 }
 
 .action-tip-bubble {

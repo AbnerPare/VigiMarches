@@ -34,4 +34,8 @@ return [
     'participations' => 'Participations',
     'steps' => 'Étapes d’exécution',
     'proofs' => 'Preuves',
+    'similar' => 'Avis proches',
+    'similar_hint' => 'Rapprochés par le sens du texte, pas seulement par les mots.',
+    'similar_empty' => 'Aucun avis assez proche.',
+    'similar_score' => 'Proximité :score %',
 ];

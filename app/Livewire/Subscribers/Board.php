@@ -6,6 +6,7 @@ namespace App\Livewire\Subscribers;
 
 use App\Http\Controllers\VersionThreeController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\Notice;
 use App\Models\Subscriber;
@@ -19,6 +20,7 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
 
     public ?int $editingId = null;
@@ -137,7 +139,7 @@ class Board extends Component
         $subscriber = $this->editingId ? Subscriber::query()->find($this->editingId) : null;
 
         return view('livewire.subscribers.board', [
-            'subscribers' => Subscriber::query()->with('alerts.notice')->latest('id')->paginate(15, pageName: 'abonnes'),
+            'subscribers' => Subscriber::query()->with('alerts.notice')->latest('id')->paginate($this->perPageFor('abonnes'), pageName: 'abonnes'),
             'notices' => Notice::query()->latest('id')->limit(40)->get(),
             'subscriber' => $subscriber,
             'alerts' => $subscriber ? $subscriber->alerts()->with('notice')->latest('id')->get() : collect(),

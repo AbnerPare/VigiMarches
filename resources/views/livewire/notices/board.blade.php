@@ -75,133 +75,97 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'notices'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[56rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('ui.type') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.object') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.authority') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.reference') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.deadline') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.sources') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($notices as $notice)
-                        @php [$kindLabel, $kindTone] = CollectionLabels::kind($notice->kind); @endphp
-                        <tr class="align-top" wire:key="notice-{{ $notice->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!kind || kind === '{{ $notice->kind ?: 'avis' }}')">
-                            <td class="px-3 py-3"><x-ui.badge :tone="$kindTone">{{ $kindLabel }}</x-ui.badge></td>
-                            <td class="px-3 py-3">
-                                <button type="button" class="text-left font-medium text-gray-950 hover:underline dark:text-white" wire:click="showNotice({{ $notice->id }})">{{ $notice->object }}</button>
-                                @if ($notice->published_on)
-                                    <div class="text-gray-500">{{ $notice->published_on->format('d M Y') }}</div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ $notice->authority ?: __('ui.not_written') }}</td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">
-                                {{ $notice->reference ?: __('ui.not_written') }}
-                                @if ($notice->quotidien_number)
-                                    <div class="text-gray-500">N° {{ $notice->quotidien_number }}</div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ $notice->deadline_on?->format('d M Y') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">
-                                {{ $notice->sightings->map(fn ($sighting) => $sighting->source->name)->unique()->implode(', ') ?: __('ui.not_written') }}
-                                @foreach ($notice->sightings as $sighting)
-                                    @php $difference = CollectionLabels::discrepancy($sighting->discrepancy); @endphp
-                                    @if ($difference)
-                                        <div class="mt-1"><x-ui.badge tone="danger">{{ $difference }}</x-ui.badge></div>
-                                    @endif
-                                @endforeach
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6"><x-ui.empty>Aucun avis pour le moment.</x-ui.empty></td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['notices']">
+            @forelse ($notices as $notice)
+                @php [$kindLabel, $kindTone] = CollectionLabels::kind($notice->kind); @endphp
+                <x-ui.list-row wire:key="notice-{{ $notice->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!kind || kind === '{{ $notice->kind ?: 'avis' }}')">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="kind"><x-ui.badge :tone="$kindTone">{{ $kindLabel }}</x-ui.badge></x-ui.list-cell>
+                        <x-ui.list-cell col="object">
+                            <button type="button" class="text-left font-medium text-gray-950 hover:underline dark:text-white" wire:click="showNotice({{ $notice->id }})">{{ $notice->object }}</button>
+                            @if ($notice->published_on)
+                                <div class="text-gray-500">{{ $notice->published_on->format('d M Y') }}</div>
+                            @endif
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="authority" class="text-gray-700 dark:text-gray-200">{{ $notice->authority ?: __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="reference" class="text-gray-700 dark:text-gray-200">
+                        {{ $notice->reference ?: __('ui.not_written') }}
+                        @if ($notice->quotidien_number)
+                            <div class="text-gray-500">N° {{ $notice->quotidien_number }}</div>
+                        @endif
+                    </x-ui.list-cell>
+                    <x-ui.list-cell col="deadline" class="text-gray-700 dark:text-gray-200">{{ $notice->deadline_on?->format('d M Y') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="sources" class="text-gray-700 dark:text-gray-200">
+                        {{ $notice->sightings->map(fn ($sighting) => $sighting->source->name)->unique()->implode(', ') ?: __('ui.not_written') }}
+                        @foreach ($notice->sightings as $sighting)
+                            @php $difference = CollectionLabels::discrepancy($sighting->discrepancy); @endphp
+                            @if ($difference)
+                                <div class="mt-1"><x-ui.badge tone="danger">{{ $difference }}</x-ui.badge></div>
+                            @endif
+                        @endforeach
+                    </x-ui.list-cell>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucun avis pour le moment.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$notices" />
     </x-ui.panel>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'editions'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">Édition</th>
-                        <th class="px-3 py-3">{{ __('ui.source') }}</th>
-                        <th class="px-3 py-3">Parution</th>
-                        <th class="px-3 py-3">Récupération</th>
-                        <th class="px-3 py-3">Lecture</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($editions as $edition)
-                        @php [$readLabel, $readTone] = CollectionLabels::textStatus($edition->text_status); @endphp
-                        <tr wire:key="edition-{{ $edition->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
-                            <td class="px-3 py-3">
-                                <a class="font-medium text-gray-950 hover:underline dark:text-white" href="{{ $edition->document_url }}">{{ $edition->title }}</a>
-                                @if ($edition->number)
-                                    <div class="text-gray-500">N° {{ $edition->number }}</div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ $edition->source->name }}</td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ $edition->published_on?->format('d M Y') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ $edition->retrieved_at?->timezone(config('vigimarches.timezone'))->format('d M Y H:i') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">
-                                <x-ui.badge :tone="$readTone">{{ $readLabel }}</x-ui.badge>
-                                @php $note = CollectionLabels::textNote($edition->text_note); @endphp
-                                @if ($note)
-                                    <div class="mt-1 max-w-xs text-gray-500">{{ $note }}</div>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5"><x-ui.empty>Aucune édition collectée.</x-ui.empty></td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['editions']">
+            @forelse ($editions as $edition)
+                @php [$readLabel, $readTone] = CollectionLabels::textStatus($edition->text_status); @endphp
+                <x-ui.list-row wire:key="edition-{{ $edition->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="title">
+                            <a class="font-medium text-gray-950 hover:underline dark:text-white" href="{{ $edition->document_url }}">{{ $edition->title }}</a>
+                            @if ($edition->number)
+                                <div class="text-gray-500">N° {{ $edition->number }}</div>
+                            @endif
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="source" class="text-gray-700 dark:text-gray-200">{{ $edition->source->name }}</x-ui.list-cell>
+                    <x-ui.list-cell col="published" class="text-gray-700 dark:text-gray-200">{{ $edition->published_on?->format('d M Y') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="retrieved" class="text-gray-700 dark:text-gray-200">{{ $edition->retrieved_at?->timezone(config('vigimarches.timezone'))->format('d M Y H:i') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="reading">
+                        <x-ui.badge :tone="$readTone">{{ $readLabel }}</x-ui.badge>
+                        @php $note = CollectionLabels::textNote($edition->text_note); @endphp
+                        @if ($note)
+                            <div class="mt-1 text-gray-500">{{ $note }}</div>
+                        @endif
+                    </x-ui.list-cell>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucune édition collectée.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$editions" />
     </x-ui.panel>
 
     <div class="mt-4" x-show="section === 'sources'" x-cloak>
         <x-ui.panel flush>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[40rem] text-left text-sm">
-                    <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th class="px-3 py-3">{{ __('ui.source') }}</th>
-                            <th class="px-3 py-3">Catégorie</th>
-                            <th class="px-3 py-3">Dernière collecte</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                        @foreach ($sources as $source)
-                            @php $error = CollectionLabels::sourceError($source->last_error); @endphp
-                            <tr wire:key="source-{{ $source->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
-                                <td class="px-3 py-3">
-                                    <button type="button" class="font-medium text-gray-950 hover:underline dark:text-white" wire:click="edit({{ $source->id }})">{{ $source->name }}</button>
-                                    <div class="mt-1">
-                                        <x-ui.badge :tone="$source->official ? 'success' : 'gray'">{{ $source->official ? 'Fait foi' : 'Complémentaire' }}</x-ui.badge>
-                                    </div>
-                                    @if ($error)
-                                        <div class="mt-1 text-red-700 dark:text-red-400">{{ $error }}</div>
-                                    @endif
-                                </td>
-                                <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ CollectionLabels::category($source->category) }}</td>
-                                <td class="px-3 py-3 text-gray-700 dark:text-gray-200">{{ $source->last_collected_at?->timezone(config('vigimarches.timezone'))->format('d M Y H:i') ?? 'Pas encore' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <x-ui.list :layout="$this->lists['sources']">
+                @foreach ($sources as $source)
+                    @php $error = CollectionLabels::sourceError($source->last_error); @endphp
+                    <x-ui.list-row wire:key="source-{{ $source->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
+                        <x-slot:primary>
+                            <x-ui.list-cell col="name">
+                                <button type="button" class="text-left font-medium text-gray-950 hover:underline dark:text-white" wire:click="edit({{ $source->id }})">{{ $source->name }}</button>
+                                <div class="mt-1">
+                                    <x-ui.badge :tone="$source->official ? 'success' : 'gray'">{{ $source->official ? 'Fait foi' : 'Complémentaire' }}</x-ui.badge>
+                                </div>
+                                @if ($error)
+                                    <div class="mt-1 text-red-700 dark:text-red-400">{{ $error }}</div>
+                                @endif
+                            </x-ui.list-cell>
+                        </x-slot:primary>
+                        <x-ui.list-cell col="category" class="text-gray-700 dark:text-gray-200">{{ CollectionLabels::category($source->category) }}</x-ui.list-cell>
+                        <x-ui.list-cell col="collected" class="text-gray-700 dark:text-gray-200">{{ $source->last_collected_at?->timezone(config('vigimarches.timezone'))->format('d M Y H:i') ?? 'Pas encore' }}</x-ui.list-cell>
+                    </x-ui.list-row>
+                @endforeach
+            </x-ui.list>
             <x-ui.pagination :paginator="$sources" />
         </x-ui.panel>
     </div>

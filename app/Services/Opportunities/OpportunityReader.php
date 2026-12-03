@@ -303,6 +303,7 @@ class OpportunityReader
      */
     private function absorbNotice(array $market, Notice $notice): array
     {
+        $market['notice_id'] ??= $notice->id;
         $published = $this->day($notice->published_on);
         $market = $this->withDate($market, $published ?? $this->day($notice->created_at), $published !== null);
 
@@ -377,6 +378,17 @@ class OpportunityReader
             'amount' => $market['amount'] === null ? 'montant non écrit' : number_format((int) $market['amount'], 0, ',', ' ').' FCFA',
             'basis' => implode(' ', $parts),
             'text' => $market['text'],
+            'notice_id' => $market['notice_id'],
+            'candidates' => $market['candidates'],
+            'flags' => array_values(array_filter([
+                $market['candidates'] === 1 ? 'Candidat unique' : null,
+                $market['fruitless'] ? 'Infructueux' : null,
+                $market['relaunched'] ? 'Relancé' : null,
+            ])),
+            'competitors' => array_values(array_filter($market['competitors'])),
+            'winner' => $market['winner'],
+            'region' => $market['region'],
+            'domain' => $market['domain_label'],
         ];
     }
 
@@ -412,6 +424,9 @@ class OpportunityReader
                 'when' => $this->frenchDay($deadline),
                 'basis' => 'Lignes du profil écrites dans l’avis : '.implode(', ', $found).'.',
                 'text' => $this->noticeText($notice),
+                'notice_id' => $notice->id,
+                'found' => array_values($found),
+                'days_left' => (int) Carbon::parse($today)->diffInDays(Carbon::parse($deadline)),
             ];
         }
 
@@ -449,8 +464,13 @@ class OpportunityReader
 
             $items[] = [
                 'title' => $notice->object,
+                'authority' => $notice->authority ?: null,
+                'when' => $published === null ? null : $this->frenchDay($published),
                 'basis' => $basis,
                 'text' => $this->noticeText($notice),
+                'notice_id' => $notice->id,
+                'found' => array_values($found),
+                'kind' => 'plan',
             ];
         }
 
@@ -497,6 +517,8 @@ class OpportunityReader
                 'title' => $row['name'],
                 'basis' => $count.' marchés enregistrés pour cet acheteur sur six mois.',
                 'text' => $row['name'],
+                'kind' => 'buyer',
+                'markets' => $count,
             ];
         }
 
@@ -826,6 +848,7 @@ class OpportunityReader
             'text' => trim($authority.' '.$object),
             'domain_key' => null,
             'domain_label' => null,
+            'notice_id' => null,
         ];
     }
 

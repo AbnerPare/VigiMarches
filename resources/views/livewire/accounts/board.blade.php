@@ -37,55 +37,40 @@
     </x-ui.list-toolbar>
 
     <x-ui.panel class="mt-4" flush>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('ui.name') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.email') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.group') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.company') }}</th>
-                        <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($users as $user)
-                        <tr wire:key="user-{{ $user->id }}" @class(['bg-green-50/60 dark:bg-green-900/10' => $drawer && $editingId === $user->id])>
-                            <td class="px-3 py-3 font-medium text-gray-950 dark:text-white">
-                                @can('comptes.ecrire')
-                                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $user->id }})">{{ $user->name }}</button>
-                                @else
-                                    {{ $user->name }}
-                                @endcan
-                            </td>
-                            <td class="px-3 py-3">{{ $user->email }}</td>
-                            <td class="px-3 py-3">{{ $user->roleLabel() }}</td>
-                            <td class="px-3 py-3">{{ $user->company?->name ?: 'Aucune' }}</td>
-                            <td class="px-3 py-3">
-                                <div class="flex justify-end gap-1">
-                                    @can('comptes.ecrire')
-                                        <x-ui.icon-button tooltip="{{ __('screens.edit_user') }}" wire:click="edit({{ $user->id }})">
-                                            <x-ui.icon name="pencil" />
-                                        </x-ui.icon-button>
-                                    @endcan
-                                    @if ($user->id !== $ownId)
-                                        @can('comptes.supprimer')
-                                            <x-ui.icon-button tone="danger" tooltip="{{ __('screens.delete_user') }}" wire:click="delete({{ $user->id }})" data-vm-confirm="{{ __('confirm.delete_user_message', ['name' => $user->name]) }}" data-vm-confirm-title="{{ __('confirm.delete_user_title') }}">
-                                                <x-ui.icon name="trash" />
-                                            </x-ui.icon-button>
-                                        @endcan
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="5">Aucun utilisateur.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['users']">
+            @forelse ($users as $user)
+                <x-ui.list-row wire:key="user-{{ $user->id }}" :class="Arr::toCssClasses(['bg-green-50/60 dark:bg-green-900/10' => $drawer && $editingId === $user->id])">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="name" class="font-medium text-gray-950 dark:text-white">
+                            @can('comptes.ecrire')
+                                <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $user->id }})">{{ $user->name }}</button>
+                            @else
+                                {{ $user->name }}
+                            @endcan
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="email">{{ $user->email }}</x-ui.list-cell>
+                    <x-ui.list-cell col="group">{{ $user->roleLabel() }}</x-ui.list-cell>
+                    <x-ui.list-cell col="company">{{ $user->company?->name ?: 'Aucune' }}</x-ui.list-cell>
+                    <x-slot:actions>
+                        @can('comptes.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit_user') }}" wire:click="edit({{ $user->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @if ($user->id !== $ownId)
+                            @can('comptes.supprimer')
+                                <x-ui.icon-button tone="danger" tooltip="{{ __('screens.delete_user') }}" wire:click="delete({{ $user->id }})" data-vm-confirm="{{ __('confirm.delete_user_message', ['name' => $user->name]) }}" data-vm-confirm-title="{{ __('confirm.delete_user_title') }}">
+                                    <x-ui.icon name="trash" />
+                                </x-ui.icon-button>
+                            @endcan
+                        @endif
+                    </x-slot:actions>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucun utilisateur.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$users" />
     </x-ui.panel>
 

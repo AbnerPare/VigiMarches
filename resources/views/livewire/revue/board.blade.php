@@ -76,66 +76,42 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'notices'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">{{ __('ui.notices') }}</th>
-                        <th class="px-3 py-3">Note</th>
-                        <th class="px-3 py-3">Décision</th>
-                        <th class="px-3 py-3">{{ __('ui.deadline') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($proposed as $qualification)
-                        @php [$decisionLabel, $decisionTone] = ReviewLabels::decision($qualification->status); @endphp
-                        <tr class="align-top" wire:key="revue-{{ $qualification->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!decision || decision === '{{ $qualification->status }}')">
-                            <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">{{ $qualification->notice->object }}</div>
-                                <div class="mt-1 text-gray-500">{{ $qualification->justification }}</div>
-                            </td>
-                            <td class="px-3 py-3">{{ $qualification->score === null ? 'Profil vide' : $qualification->score }}</td>
-                            <td class="px-3 py-3"><x-ui.badge :tone="$decisionTone">{{ $decisionLabel }}</x-ui.badge></td>
-                            <td class="px-3 py-3 text-gray-500">{{ $qualification->notice->deadline_on?->format('d M Y') ?: __('ui.not_written') }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="4">Rien à mettre dans la revue.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['revue']">
+            @forelse ($proposed as $qualification)
+                @php [$decisionLabel, $decisionTone] = ReviewLabels::decision($qualification->status); @endphp
+                <x-ui.list-row wire:key="revue-{{ $qualification->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!decision || decision === '{{ $qualification->status }}')">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="notice">
+                            <div class="font-medium text-gray-950 dark:text-white">{{ $qualification->notice->object }}</div>
+                            <div class="mt-1 text-gray-500">{{ $qualification->justification }}</div>
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="score">{{ $qualification->score === null ? 'Profil vide' : $qualification->score }}</x-ui.list-cell>
+                    <x-ui.list-cell col="decision"><x-ui.badge :tone="$decisionTone">{{ $decisionLabel }}</x-ui.badge></x-ui.list-cell>
+                    <x-ui.list-cell col="deadline" class="text-gray-500">{{ $qualification->notice->deadline_on?->format('d M Y') ?: __('ui.not_written') }}</x-ui.list-cell>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Rien à mettre dans la revue.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$proposed" />
     </x-ui.panel>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'reminders'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">Échéance</th>
-                        <th class="px-3 py-3">Canal</th>
-                        <th class="px-3 py-3">{{ __('ui.notices') }}</th>
-                        <th class="px-3 py-3">{{ __('ui.status') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($reminders as $reminder)
-                        <tr class="align-top" wire:key="reminder-{{ $reminder->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!channel || channel === '{{ $reminder->channel }}')">
-                            <td class="px-3 py-3 font-medium text-gray-950 dark:text-white">J-{{ $reminder->offset_days }}</td>
-                            <td class="px-3 py-3">{{ ReviewLabels::channel($reminder->channel) }}</td>
-                            <td class="px-3 py-3">{{ $reminder->notice->object }}</td>
-                            <td class="px-3 py-3 text-gray-500">{{ ReviewLabels::reminder($reminder->status) }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="4">Aucun rappel pour cette date. Un rappel existe seulement pour un avis retenu dont la date limite tombe dans 10, 5 ou 2 jours.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['revue-reminders']">
+            @forelse ($reminders as $reminder)
+                <x-ui.list-row wire:key="reminder-{{ $reminder->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!channel || channel === '{{ $reminder->channel }}')">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="offset" class="font-medium text-gray-950 dark:text-white">J-{{ $reminder->offset_days }}</x-ui.list-cell>
+                        <x-ui.list-cell col="notice">{{ $reminder->notice->object }}</x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="channel">{{ ReviewLabels::channel($reminder->channel) }}</x-ui.list-cell>
+                    <x-ui.list-cell col="status" class="text-gray-500">{{ ReviewLabels::reminder($reminder->status) }}</x-ui.list-cell>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucun rappel pour cette date. Un rappel existe seulement pour un avis retenu dont la date limite tombe dans 10, 5 ou 2 jours.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$reminders" />
     </x-ui.panel>
 </div>

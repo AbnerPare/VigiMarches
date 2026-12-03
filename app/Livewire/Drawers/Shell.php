@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Livewire\Drawers;
 
-use App\Models\BidResponse;
 use App\Models\Company;
-use App\Models\Decision;
 use App\Models\Notice;
-use App\Models\Qualification;
-use App\Models\Registration;
-use App\Models\SubscriberAlert;
-use App\Models\WorkTask;
+use App\Services\Search\NoticeSearch;
+use App\Support\NoticeRelations;
+use App\Support\Vectors;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
@@ -22,6 +20,8 @@ use Livewire\Component;
  */
 class Shell extends Component
 {
+    private const SIMILAR = 'similar';
+
     public ?int $noticeId = null;
 
     public ?int $companyId = null;
@@ -37,7 +37,7 @@ class Shell extends Component
 
         $noticeId = request()->integer('avis');
 
-        if ($noticeId > 0 && Notice::query()->whereKey($noticeId)->exists()) {
+        if ($noticeId > 0 && NoticeRelations::canView() && Notice::query()->whereKey($noticeId)->exists()) {
             $this->noticeId = $noticeId;
         }
 
@@ -51,7 +51,7 @@ class Shell extends Component
     #[On('open-notice')]
     public function openNotice(int $id): void
     {
-        if (! Notice::query()->whereKey($id)->exists()) {
+        if (! NoticeRelations::canView() || ! Notice::query()->whereKey($id)->exists()) {
             return;
         }
 
@@ -82,7 +82,7 @@ class Shell extends Component
 
     public function toggleNoticeLinked(string $panel): void
     {
-        if (! in_array($panel, ['qualification', 'decision', 'response', 'registration', 'tasks', 'alerts'], true)) {
+        if ($panel !== self::SIMILAR && ! array_key_exists($panel, NoticeRelations::panels())) {
             return;
         }
 
@@ -98,14 +98,15 @@ class Shell extends Component
         $this->noticeLinked[] = $panel;
     }
 
-    public function render(): View
+    public function render(NoticeSearch $search): View
     {
-        $notice = $this->noticeId === null
+        $notice = $this->noticeId === null || ! NoticeRelations::canView()
             ? null
             : Notice::query()->with('sightings.source')->find($this->noticeId);
 
         if ($notice === null) {
             $this->noticeId = null;
+            $this->noticeLinked = [];
         }
 
         $company = $this->companyId === null
@@ -116,20 +117,34 @@ class Shell extends Component
             $this->companyId = null;
         }
 
-        $relations = $notice === null ? [] : [
-            'qualifications' => Qualification::query()->where('notice_id', $notice->id)->get(),
-            'decisions' => Decision::query()->where('notice_id', $notice->id)->get(),
-            'responses' => BidResponse::query()->where('notice_id', $notice->id)->get(),
-            'registrations' => Registration::query()->where('notice_id', $notice->id)->get(),
-            'tasks' => WorkTask::query()->where('notice_id', $notice->id)->orderBy('due_on')->get(),
-            'alerts' => SubscriberAlert::query()->where('notice_id', $notice->id)->with('subscriber')->get(),
-        ];
+        $panels = $notice === null ? [] : NoticeRelations::panels();
+        $similar = $notice === null ? null : $this->similarNotices($search, $notice);
+        $this->noticeLinked = array_values(array_filter(
+            $this->noticeLinked,
+            static fn (string $open): bool => array_key_exists($open, $panels) || ($open === self::SIMILAR && $similar !== null),
+        ));
 
         return view('livewire.drawers.shell', [
             'notice' => $notice,
             'company' => $company,
-            'relations' => $relations,
+            'panels' => $panels,
+            'similar' => $similar,
+            'relations' => $notice === null ? [] : NoticeRelations::load($notice->id),
             'canOpenUsers' => Gate::allows('comptes.lire'),
         ]);
+    }
+
+    /**
+     * Null when the notice has no vector yet: the panel is then not offered.
+     *
+     * @return Collection<int, Notice>|null
+     */
+    private function similarNotices(NoticeSearch $search, Notice $notice): ?Collection
+    {
+        if (! Vectors::available() || $notice->embedding === null) {
+            return null;
+        }
+
+        return $search->similar($notice, 8);
     }
 }

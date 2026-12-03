@@ -6,6 +6,7 @@ namespace App\Livewire\Regulations;
 
 use App\Http\Controllers\VersionTwoController;
 use App\Livewire\Concerns\CallsPageAction;
+use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Models\Regulation;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +18,7 @@ class Board extends Component
 {
     use CallsPageAction;
     use WithPagination;
+    use WithPerPage;
     use WithRecordDrawer;
 
     public ?int $editingId = null;
@@ -104,7 +106,7 @@ class Board extends Component
     public function render(): View
     {
         return view('livewire.regulations.board', [
-            'texts' => Regulation::query()->latest('id')->paginate(15, pageName: 'textes'),
+            'texts' => Regulation::query()->latest('id')->paginate($this->perPageFor('textes'), pageName: 'textes'),
         ]);
     }
 }

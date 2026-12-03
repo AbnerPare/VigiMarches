@@ -70,108 +70,82 @@
     </div>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'records'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[52rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">Élément</th>
-                        <th class="px-3 py-3">{{ __('ui.type') }}</th>
-                        <th class="px-3 py-3">Montant</th>
-                        <th class="px-3 py-3">Échéance</th>
-                        <th class="px-3 py-3 text-right">{{ __('ui.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($items as $item)
-                        @php
-                            [$kindLabel, $kindTone] = VaultLabels::kind($item->kind);
-                            $expiry = $item->expires_on?->toDateString();
-                            $past = $expiry !== null && $expiry < $today;
-                            $soon = $item->kind === 'piece' && $expiry !== null && $expiry >= $today && $expiry <= $soonLimit;
-                        @endphp
-                        <tr class="align-top" wire:key="vault-{{ $item->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!kind || kind === '{{ $item->kind }}')">
-                            <td class="px-3 py-3">
-                                <div class="font-medium text-gray-950 dark:text-white">
-                                    @can('coffre.ecrire')
-                                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $item->id }})">{{ $item->label }}</button>
-                                    @else
-                                        {{ $item->label }}
-                                    @endcan
-                                </div>
-                                @if (filled($item->detail))
-                                    <div class="mt-1 text-gray-500">{{ $item->detail }}</div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3"><x-ui.badge :tone="$kindTone">{{ $kindLabel }}</x-ui.badge></td>
-                            <td class="px-3 py-3">{{ $item->kind === 'tarif' && $item->amount !== null ? number_format($item->amount, 0, ',', ' ').' FCFA' : __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">
-                                @if ($expiry === null)
-                                    {{ __('ui.not_written') }}
+        <x-ui.list :layout="$this->lists['vault']">
+            @forelse ($items as $item)
+                @php
+                    [$kindLabel, $kindTone] = VaultLabels::kind($item->kind);
+                    $expiry = $item->expires_on?->toDateString();
+                    $past = $expiry !== null && $expiry < $today;
+                    $soon = $item->kind === 'piece' && $expiry !== null && $expiry >= $today && $expiry <= $soonLimit;
+                @endphp
+                <x-ui.list-row wire:key="vault-{{ $item->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!kind || kind === '{{ $item->kind }}')">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="label">
+                            <div class="font-medium text-gray-950 dark:text-white">
+                                @can('coffre.ecrire')
+                                    <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $item->id }})">{{ $item->label }}</button>
                                 @else
-                                    <div>{{ $item->expires_on->locale('fr')->isoFormat('D MMMM YYYY') }}</div>
-                                    @if ($past)
-                                        <x-ui.badge tone="danger">Expiré</x-ui.badge>
-                                    @elseif ($soon)
-                                        <x-ui.badge tone="warning">À échéance</x-ui.badge>
-                                    @endif
-                                @endif
-                            </td>
-                            <td class="px-3 py-3">
-                                <div class="flex justify-end gap-1">
-                                    @can('coffre.ecrire')
-                                        <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $item->id }})">
-                                            <x-ui.icon name="pencil" />
-                                        </x-ui.icon-button>
-                                    @endcan
-                                    @if (filled($item->file_path))
-                                        <x-ui.icon-button tooltip="{{ __('screens.download_file') }}" href="{{ url('/coffre/'.$item->id.'/fichier') }}">
-                                            <x-ui.icon name="download" />
-                                        </x-ui.icon-button>
-                                    @endif
-                                    @can('coffre.supprimer')
-                                        <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $item->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $item->label]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
-                                            <x-ui.icon name="trash" />
-                                        </x-ui.icon-button>
-                                    @endcan
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="5">Le coffre est vide. Les pièces, références, CV, moyens, lignes tarifaires et textes types s’ajoutent ici.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                                    {{ $item->label }}
+                                @endcan
+                            </div>
+                            @if (filled($item->detail))
+                                <div class="mt-1 text-gray-500">{{ $item->detail }}</div>
+                            @endif
+                        </x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="kind"><x-ui.badge :tone="$kindTone">{{ $kindLabel }}</x-ui.badge></x-ui.list-cell>
+                    <x-ui.list-cell col="amount">{{ $item->kind === 'tarif' && $item->amount !== null ? number_format($item->amount, 0, ',', ' ').' FCFA' : __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="expiry">
+                        @if ($expiry === null)
+                            {{ __('ui.not_written') }}
+                        @else
+                            <div>{{ $item->expires_on->locale('fr')->isoFormat('D MMMM YYYY') }}</div>
+                            @if ($past)
+                                <x-ui.badge tone="danger">Expiré</x-ui.badge>
+                            @elseif ($soon)
+                                <x-ui.badge tone="warning">À échéance</x-ui.badge>
+                            @endif
+                        @endif
+                    </x-ui.list-cell>
+                    <x-slot:actions>
+                        @can('coffre.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $item->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @if (filled($item->file_path))
+                            <x-ui.icon-button tooltip="{{ __('screens.download_file') }}" href="{{ url('/coffre/'.$item->id.'/fichier') }}">
+                                <x-ui.icon name="download" />
+                            </x-ui.icon-button>
+                        @endif
+                        @can('coffre.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $item->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $item->label]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-slot:actions>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Le coffre est vide. Les pièces, références, CV, moyens, lignes tarifaires et textes types s’ajoutent ici.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$items" />
     </x-ui.panel>
 
     <x-ui.panel class="mt-4" flush x-show="section === 'reminders'" x-cloak>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[40rem] text-left text-sm">
-                <thead class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr>
-                        <th class="px-3 py-3">Pièce</th>
-                        <th class="px-3 py-3">Échéance</th>
-                        <th class="px-3 py-3">{{ __('ui.status') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($reminders as $reminder)
-                        <tr class="align-top" wire:key="reminder-{{ $reminder->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
-                            <td class="px-3 py-3 font-medium text-gray-950 dark:text-white">{{ $reminder->item->label }}</td>
-                            <td class="px-3 py-3">{{ $reminder->item->expires_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</td>
-                            <td class="px-3 py-3">{{ VaultLabels::reminder($reminder->status) }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="px-3 py-8 text-sm text-gray-500" colspan="3">Aucun rappel pour cette date. Une pièce est signalée 30 jours avant la date d’échéance écrite.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-ui.list :layout="$this->lists['vault-reminders']">
+            @forelse ($reminders as $reminder)
+                <x-ui.list-row wire:key="reminder-{{ $reminder->id }}" x-show="!q || $el.innerText.toLowerCase().includes(q.toLowerCase())">
+                    <x-slot:primary>
+                        <x-ui.list-cell col="item" class="font-medium text-gray-950 dark:text-white">{{ $reminder->item->label }}</x-ui.list-cell>
+                    </x-slot:primary>
+                    <x-ui.list-cell col="expiry">{{ $reminder->item->expires_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="status">{{ VaultLabels::reminder($reminder->status) }}</x-ui.list-cell>
+                </x-ui.list-row>
+            @empty
+                <x-ui.empty>Aucun rappel pour cette date. Une pièce est signalée 30 jours avant la date d’échéance écrite.</x-ui.empty>
+            @endforelse
+        </x-ui.list>
         <x-ui.pagination :paginator="$reminders" />
     </x-ui.panel>
 
