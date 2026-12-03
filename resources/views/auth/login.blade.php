@@ -1,12 +1,7 @@
 <x-guest-layout title="Connexion">
-    <div class="flex items-start justify-between gap-3">
-        <div>
-            <h1 class="text-xl font-semibold">Connexion</h1>
-            <p class="mt-2 text-sm text-zinc-600">Entrez le compte qui vous a été ouvert.</p>
-        </div>
-        <x-ui.icon-button type="submit" form="login-form" tooltip="Entrer">
-            <x-ui.icon name="arrow-right" />
-        </x-ui.icon-button>
+    <div>
+        <h1 class="text-xl font-semibold">Connexion</h1>
+        <p class="mt-2 text-sm text-zinc-600">Entrez le compte qui vous a été ouvert.</p>
     </div>
 
     <x-auth-session-status class="mt-4" :status="session('status')" />
@@ -27,7 +22,12 @@
             <input id="remember_me" type="checkbox" name="remember" class="rounded border-zinc-300">
             Se souvenir de moi
         </label>
-        <a class="text-sm text-[#143028] underline" href="{{ route('password.request') }}">Mot de passe oublié</a>
+        <div class="flex items-center justify-between gap-3">
+            <a class="text-sm text-[#143028] underline" href="{{ route('password.request') }}">Mot de passe oublié</a>
+            <x-ui.icon-button type="submit" tooltip="Entrer">
+                <x-ui.icon name="arrow-right" />
+            </x-ui.icon-button>
+        </div>
     </form>
     <p class="mt-6 text-sm text-zinc-600">
         Pas encore de compte ?
