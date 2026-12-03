@@ -5,7 +5,7 @@
         <span class="truncate">{{ $heading }}</span>
         @if (filled($badge))
             <span class="shrink-0 text-base font-normal text-gray-400" aria-hidden="true">&gt;</span>
-            <span class="inline-flex max-w-full truncate rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ $badge }}</span>
+            <span class="inline-flex max-w-full truncate rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium tracking-normal text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ $badge }}</span>
         @endif
     </h1>
     @isset($actions)
