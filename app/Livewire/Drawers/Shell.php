@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Livewire\Drawers;
 
+use App\Models\BidResponse;
 use App\Models\Company;
 use App\Models\Notice;
+use App\Models\Outcome;
 use App\Services\Qualification\CompanyDirectory;
 use App\Services\Search\NoticeSearch;
 use App\Services\Search\SemanticIndex;
@@ -35,12 +37,25 @@ class Shell extends Component
 
     private const CLOSE_LIMIT = 8;
 
+    /** Records opened beside a "close" panel: type => [close panel, ability to edit it]. */
+    private const RELATED = [
+        'outcome' => [self::SIMILAR_OUTCOMES, 'resultats.ecrire'],
+        'response' => [self::SIMILAR_RESPONSES, 'reponses.ecrire'],
+    ];
+
     public ?int $noticeId = null;
 
     public ?int $companyId = null;
 
     /** @var list<string> */
     public array $noticeLinked = [];
+
+    /**
+     * Record opened from a "close" panel, shown left of the linked panels.
+     *
+     * @var array{type: string, id: int}|null
+     */
+    public ?array $noticeRelated = null;
 
     public function mount(): void
     {
@@ -70,6 +85,72 @@ class Shell extends Component
 
         $this->noticeId = $id;
         $this->noticeLinked = [];
+        $this->noticeRelated = null;
+    }
+
+    /**
+     * Opens the notice with its decision form beside it, without leaving the current list.
+     */
+    #[On('open-notice-decision')]
+    public function openNoticeDecision(int $id): void
+    {
+        if (! Gate::allows('decision.valider')) {
+            return;
+        }
+
+        $this->openNotice($id);
+
+        if ($this->noticeId === $id) {
+            $this->openNoticeLinked('decision');
+        }
+    }
+
+    /**
+     * Opens a linked panel and leaves it open when it already is.
+     */
+    public function openNoticeLinked(string $panel): void
+    {
+        if (! in_array($panel, $this->noticeLinked, true)) {
+            $this->toggleNoticeLinked($panel);
+        }
+    }
+
+    /**
+     * Re-renders the rail counts and the decision card once a side panel saved.
+     */
+    #[On('decision-saved')]
+    #[On('qualification-saved')]
+    #[On('response-saved')]
+    #[On('tasks-saved')]
+    #[On('outcome-saved')]
+    public function refreshDecision(): void {}
+
+    /**
+     * Opens a close outcome or response beside its list, to read or edit it in place.
+     */
+    public function openNoticeRelated(string $type, int $id): void
+    {
+        if ($this->noticeId === null || ! array_key_exists($type, self::RELATED) || $id < 1) {
+            return;
+        }
+
+        [$from, $ability] = self::RELATED[$type];
+
+        if (! Gate::allows($ability)) {
+            return;
+        }
+
+        $this->noticeRelated = ['type' => $type, 'id' => $id];
+        $this->noticeLinked = DrawerStack::trim(
+            in_array($from, $this->noticeLinked, true) ? $this->noticeLinked : [...$this->noticeLinked, $from],
+            1,
+            [$from],
+        );
+    }
+
+    public function closeNoticeRelated(): void
+    {
+        $this->noticeRelated = null;
     }
 
     #[On('open-company')]
@@ -86,6 +167,7 @@ class Shell extends Component
     {
         $this->noticeId = null;
         $this->noticeLinked = [];
+        $this->noticeRelated = null;
     }
 
     public function closeCompany(): void
@@ -104,11 +186,32 @@ class Shell extends Component
                 $this->noticeLinked,
                 static fn (string $open): bool => $open !== $panel,
             ));
+            $this->forgetClosedRelated();
 
             return;
         }
 
-        $this->noticeLinked = DrawerStack::open($this->noticeLinked, $panel);
+        $relatedFrom = $this->relatedFrom();
+        $this->noticeLinked = DrawerStack::open(
+            $this->noticeLinked,
+            $panel,
+            $relatedFrom === null ? 0 : 1,
+            $relatedFrom === null ? [] : [$relatedFrom],
+        );
+    }
+
+    private function relatedFrom(): ?string
+    {
+        return $this->noticeRelated === null ? null : (self::RELATED[$this->noticeRelated['type']][0] ?? null);
+    }
+
+    private function forgetClosedRelated(): void
+    {
+        $from = $this->relatedFrom();
+
+        if ($from === null || ! in_array($from, $this->noticeLinked, true)) {
+            $this->noticeRelated = null;
+        }
     }
 
     public function render(NoticeSearch $search, SemanticIndex $index, CompanyDirectory $companies): View
@@ -136,6 +239,11 @@ class Shell extends Component
             $this->noticeLinked,
             static fn (string $open): bool => array_key_exists($open, $panels) || ($close[$open] ?? null) !== null,
         ));
+        $this->forgetClosedRelated();
+
+        if ($this->noticeRelated !== null && ! $this->relatedExists($this->noticeRelated, (int) $companies->current()->id)) {
+            $this->noticeRelated = null;
+        }
 
         return view('livewire.drawers.shell', [
             'notice' => $notice,
@@ -144,7 +252,29 @@ class Shell extends Component
             'close' => $close,
             'relations' => $notice === null ? [] : NoticeRelations::load($notice->id, $companies->current()->id),
             'canOpenUsers' => Gate::allows('comptes.lire'),
+            'livePanels' => [
+                'decision' => Gate::allows('decision.valider'),
+                'qualification' => Gate::allows('qualification.lire'),
+                'response' => Gate::allows('reponses.ecrire'),
+                'tasks' => Gate::allows('travail.ecrire'),
+            ],
+            'canEditOutcome' => Gate::allows('resultats.ecrire'),
+            'canEditResponse' => Gate::allows('reponses.ecrire'),
         ]);
+    }
+
+    /**
+     * @param  array{type: string, id: int}  $related
+     */
+    private function relatedExists(array $related, int $companyId): bool
+    {
+        $model = match ($related['type']) {
+            'outcome' => Outcome::class,
+            'response' => BidResponse::class,
+            default => null,
+        };
+
+        return $model !== null && $model::query()->where('company_id', $companyId)->whereKey($related['id'])->exists();
     }
 
     /**

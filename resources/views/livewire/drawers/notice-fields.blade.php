@@ -11,11 +11,11 @@
     $daysLeft = $deadline === null ? null : (int) today()->diffInDays($deadline->copy()->startOfDay(), false);
     [$deadlineTone, $deadlineNote] = match (true) {
         $daysLeft === null => ['neutral', null],
-        $daysLeft < 0 => ['past', 'Clôturé depuis '.trans_choice(':count jour|:count jours', -$daysLeft, ['count' => -$daysLeft])],
-        $daysLeft === 0 => ['urgent', 'Clôture aujourd’hui'],
-        $daysLeft <= 3 => ['urgent', 'Plus que '.trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])],
-        $daysLeft <= 7 => ['soon', 'Dans '.trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])],
-        default => ['open', 'Dans '.trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])],
+        $daysLeft < 0 => ['past', __('Clôturé depuis :duration', ['duration' => trans_choice(':count jour|:count jours', -$daysLeft, ['count' => -$daysLeft])])],
+        $daysLeft === 0 => ['urgent', __('Clôture aujourd’hui')],
+        $daysLeft <= 3 => ['urgent', __('Plus que :duration', ['duration' => trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])])],
+        $daysLeft <= 7 => ['soon', __('Dans :duration', ['duration' => trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])])],
+        default => ['open', __('Dans :duration', ['duration' => trans_choice(':count jour|:count jours', $daysLeft, ['count' => $daysLeft])])],
     };
     $deadlineStyles = [
         'neutral' => 'bg-gray-50 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10',
@@ -82,19 +82,48 @@
             <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-1 font-mono text-xs text-gray-700 dark:bg-white/10 dark:text-gray-300">{{ $notice->reference }}</span>
         @endif
         @if ($notice->quotidien_number)
-            <x-ui.badge>Quotidien n° {{ $notice->quotidien_number }}</x-ui.badge>
+            <x-ui.badge>{{ __('Quotidien n° :number', ['number' => $notice->quotidien_number]) }}</x-ui.badge>
         @endif
     </div>
 </div>
 
-<section class="mt-5 grid gap-3 sm:grid-cols-2" aria-label="Calendrier">
+@if ($decisionCard ?? false)
+    @php [$choiceLabel, $choiceTone] = \App\Support\DecisionLabels::choice($decision?->choice); @endphp
+    <section class="mt-4 flex items-center gap-3 rounded-xl bg-gray-50 p-3 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10" aria-label="{{ __('drawer.decision') }}">
+        <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase">
+                <x-ui.icon name="check" class="size-4" /> {{ __('drawer.decision') }}
+            </p>
+            @if ($decision)
+                <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <x-ui.badge :tone="$choiceTone">{{ $choiceLabel }}</x-ui.badge>
+                    <span class="min-w-0 truncate">{{ $decision->motive }}</span>
+                </p>
+            @else
+                <p class="mt-1 text-sm text-gray-500">{{ __('drawer.decision_empty') }}</p>
+            @endif
+        </div>
+        @can('decision.valider')
+            <button
+                type="button"
+                wire:click="openNoticeLinked('decision')"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200"
+            >
+                {{ $decision ? __('drawer.decision_edit') : __('drawer.decision_make') }}
+                <x-ui.icon name="arrow-left" class="size-4" />
+            </button>
+        @endcan
+    </section>
+@endif
+
+<section class="mt-5 grid gap-3 sm:grid-cols-2" aria-label="{{ __('Calendrier') }}">
     <div @class(['rounded-xl p-4 ring-1', $deadlineStyles[$deadlineTone]])>
         <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase">
-            <x-ui.icon name="calendar" class="size-4" /> Date limite
+            <x-ui.icon name="calendar" class="size-4" /> {{ __('Date limite') }}
         </p>
         @if ($deadline)
             <p class="mt-1.5 text-lg font-semibold text-gray-950 dark:text-white">
-                {{ $date($deadline) }}@if ($deadlineTime) <span class="font-normal text-gray-600 dark:text-gray-300">à {{ $deadlineTime }}</span>@endif
+                {{ $date($deadline) }}@if ($deadlineTime) <span class="font-normal text-gray-600 dark:text-gray-300">{{ __('à :time', ['time' => $deadlineTime]) }}</span>@endif
             </p>
             <p @class(['mt-0.5 text-sm font-medium', $noteStyles[$deadlineTone]])>{{ $deadlineNote }}</p>
         @else
@@ -103,7 +132,7 @@
     </div>
     <div class="rounded-xl bg-gray-50 p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
         <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-gray-500 uppercase">
-            <x-ui.icon name="document" class="size-4" /> Parution
+            <x-ui.icon name="document" class="size-4" /> {{ __('Parution') }}
         </p>
         @if ($notice->published_on)
             <p class="mt-1.5 text-lg font-semibold text-gray-950 dark:text-white">{{ $date($notice->published_on) }}</p>
@@ -115,11 +144,11 @@
 </section>
 
 @if ($money !== [])
-    <section class="mt-3 grid gap-3 sm:grid-cols-2" aria-label="Montants">
+    <section class="mt-3 grid gap-3 sm:grid-cols-2" aria-label="{{ __('Montants') }}">
         @foreach ($money as $label => $value)
             @php $long = mb_strlen($value) > 60; @endphp
             <div @class(['rounded-xl bg-white p-4 ring-1 ring-gray-950/10 dark:bg-gray-950 dark:ring-white/10', 'sm:col-span-2' => $long])>
-                <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">{{ $label }}</p>
+                <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">{{ __($label) }}</p>
                 <p @class([
                     'mt-1.5 text-sm break-words text-gray-950 tabular-nums dark:text-white',
                     'font-semibold' => ! $long,
@@ -133,12 +162,12 @@
 @if ($places !== [])
     <section class="mt-6" aria-labelledby="notice-places-{{ $notice->id }}">
         <h3 id="notice-places-{{ $notice->id }}" class="flex items-center gap-1.5 text-sm font-semibold text-gray-950 dark:text-white">
-            <x-ui.icon name="building-office" class="size-4 text-gray-400" /> Acheteur et lieux
+            <x-ui.icon name="building-office" class="size-4 text-gray-400" /> {{ __('Acheteur et lieux') }}
         </h3>
         <dl class="mt-2 divide-y divide-gray-100 rounded-xl ring-1 ring-gray-950/5 dark:divide-white/10 dark:ring-white/10">
             @foreach ($places as $label => $value)
                 <div class="grid gap-0.5 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-                    <dt class="text-sm text-gray-500">{{ $label }}</dt>
+                    <dt class="text-sm text-gray-500">{{ __($label) }}</dt>
                     <dd class="text-sm text-gray-950 dark:text-white">{{ $value }}</dd>
                 </div>
             @endforeach
@@ -149,12 +178,12 @@
 @if ($lots->isNotEmpty())
     <section class="mt-6" aria-labelledby="notice-lots-{{ $notice->id }}">
         <h3 id="notice-lots-{{ $notice->id }}" class="flex items-center gap-2 text-sm font-semibold text-gray-950 dark:text-white">
-            Lots <x-ui.badge>{{ $lots->count() }}</x-ui.badge>
+            {{ __('Lots') }} <x-ui.badge>{{ $lots->count() }}</x-ui.badge>
         </h3>
         <ol class="mt-2 space-y-2">
             @foreach ($lots as $lot)
                 <li class="flex gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
-                    <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-gray-900 text-xs font-semibold text-white dark:bg-white dark:text-gray-900" aria-label="Lot {{ $lot['number'] }}">{{ $lot['number'] }}</span>
+                    <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-gray-900 text-xs font-semibold text-white dark:bg-white dark:text-gray-900" aria-label="{{ __('Lot :number', ['number' => $lot['number']]) }}">{{ $lot['number'] }}</span>
                     <span class="pt-0.5 text-sm leading-6 text-gray-800 dark:text-gray-200">{{ $lot['label'] }}</span>
                 </li>
             @endforeach
@@ -164,20 +193,20 @@
 
 @if ($conditions)
     <section class="mt-6" aria-labelledby="notice-conditions-{{ $notice->id }}">
-        <h3 id="notice-conditions-{{ $notice->id }}" class="text-sm font-semibold text-gray-950 dark:text-white">Conditions</h3>
+        <h3 id="notice-conditions-{{ $notice->id }}" class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('Conditions') }}</h3>
         <p class="mt-2 rounded-xl bg-gray-50 p-4 text-sm leading-6 text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ $conditions }}</p>
     </section>
 @endif
 
 <section class="mt-6" aria-labelledby="notice-requirements-{{ $notice->id }}">
     <h3 id="notice-requirements-{{ $notice->id }}" class="flex items-center gap-2 text-sm font-semibold text-gray-950 dark:text-white">
-        Pièces
+        {{ __('Pièces') }}
         @if ($requirements->isNotEmpty())
             <x-ui.badge>{{ $requirements->count() }}</x-ui.badge>
         @endif
     </h3>
     @if ($notice->requirements === null)
-        <p class="mt-2 text-sm text-gray-400">Non lu</p>
+        <p class="mt-2 text-sm text-gray-400">{{ __('Non lu') }}</p>
     @elseif ($requirements->isEmpty())
         <p class="mt-2 text-sm text-gray-400">{{ __('ui.not_written') }}</p>
     @else
@@ -200,6 +229,6 @@
 
 @if ($missing !== [])
     <p class="mt-6 border-t border-gray-100 pt-4 text-xs leading-5 text-gray-400 dark:border-white/10">
-        <span class="font-medium">{{ __('ui.not_written') }} dans l’avis :</span> {{ implode(', ', $missing) }}.
+        <span class="font-medium">{{ __(':not_written dans l’avis :', ['not_written' => __('ui.not_written')]) }}</span> {{ implode(', ', array_map(static fn (string $label): string => __($label), $missing)) }}.
     </p>
 @endif

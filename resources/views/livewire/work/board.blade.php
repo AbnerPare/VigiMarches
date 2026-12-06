@@ -48,7 +48,7 @@
                         <x-ui.list-cell col="folder" class="font-medium text-gray-950 dark:text-white">{{ $task->notice->object }}</x-ui.list-cell>
                         <x-ui.list-cell col="milestone">{{ $task->label }}</x-ui.list-cell>
                     </x-slot:primary>
-                    <x-ui.list-cell col="date">{{ $task->due_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="date">{{ $task->due_on?->locale(app()->getLocale())->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
                     <x-ui.list-cell col="status">
                         @if ($task->status === 'faite')
                             <x-ui.badge tone="success">{{ __('work.done_one') }}</x-ui.badge>
@@ -82,7 +82,7 @@
                     <x-slot:primary>
                         <x-ui.list-cell col="notice" class="font-medium text-gray-950 dark:text-white">{{ $notice->object }}</x-ui.list-cell>
                     </x-slot:primary>
-                    <x-ui.list-cell col="deadline">{{ $notice->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="deadline">{{ $notice->deadline_on?->locale(app()->getLocale())->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
                     <x-slot:actions>
                         @can('travail.ecrire')
                             <x-ui.icon-button tooltip="{{ __('work.propose') }}" wire:click="plan({{ $notice->id }})" wire:loading.attr="disabled">

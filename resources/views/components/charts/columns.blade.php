@@ -1,5 +1,5 @@
 {{-- Column chart drawn with CSS; the hidden list carries the same figures for screen readers. --}}
-@props(['buckets', 'max', 'caption', 'unit' => 'avis'])
+@props(['buckets', 'max', 'caption', 'unit' => __('avis')])
 
 @php
     $count = count($buckets);

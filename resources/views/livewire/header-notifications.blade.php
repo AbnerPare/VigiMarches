@@ -19,8 +19,8 @@
         <div class="max-h-80 overflow-y-auto">
             @forelse ($alerts as $alert)
                 <a class="block px-3 py-2 hover:bg-gray-50 dark:hover:bg-white/5" href="{{ url('/revue') }}">
-                    <span class="block text-sm font-medium text-gray-950 dark:text-white">{{ $alert->notice?->object ?: 'Rappel' }}</span>
-                    <span class="mt-0.5 block text-xs text-gray-500">J-{{ $alert->offset_days }} · {{ $alert->remind_on?->format('d M Y') }} · {{ \App\Support\ReviewLabels::reminder($alert->status) }}</span>
+                    <span class="block text-sm font-medium text-gray-950 dark:text-white">{{ $alert->notice?->object ?: __('Rappel') }}</span>
+                <span class="mt-0.5 block text-xs text-gray-500">{{ __('J-:days', ['days' => $alert->offset_days]) }} ·  {{ $alert->remind_on?->format('d M Y') }} · {{ \App\Support\ReviewLabels::reminder($alert->status) }}</span>
                 </a>
             @empty
                 <p class="px-3 py-4 text-sm text-gray-500">{{ __('ui.no_notifications') }}</p>

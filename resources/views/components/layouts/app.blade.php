@@ -1,6 +1,6 @@
 @props(['title' => null, 'wide' => false])
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -52,7 +52,7 @@
             <div class="min-w-0">
                 <header class="fi-topbar sticky top-0 z-20 bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                     <nav class="flex h-16 w-full min-w-0 items-center gap-x-2 px-3 sm:gap-x-3 sm:px-4 lg:gap-x-4 lg:px-6">
-                        <button type="button" class="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50 hover:text-gray-700 lg:hidden dark:hover:bg-white/10" x-on:click="sidebarOpen = true" aria-label="Ouvrir le menu">
+                        <button type="button" class="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-50 hover:text-gray-700 lg:hidden dark:hover:bg-white/10" x-on:click="sidebarOpen = true" aria-label="{{ __('Ouvrir le menu') }}">
                             <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
                             </svg>
@@ -64,6 +64,7 @@
                                     <livewire:header-search />
                                 @endcan
                                 <livewire:header-notifications />
+                                <x-locale-switcher />
                                 <x-user-menu />
                             </div>
                         @endauth

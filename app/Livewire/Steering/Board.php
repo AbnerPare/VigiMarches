@@ -42,7 +42,7 @@ class Board extends Component
         return view('livewire.steering.board', [
             'today' => $today,
             'company' => $company,
-            'periods' => SteeringStatistics::PERIODS,
+            'periods' => array_map(static fn (string $label): string => __($label), SteeringStatistics::PERIODS),
             'window' => $statistics->window($this->period, $today),
             'funnel' => $statistics->funnel($companyId, $this->period, $today),
             'success' => $statistics->success($companyId, $this->period, $today),

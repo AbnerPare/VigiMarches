@@ -14,6 +14,7 @@ use App\Services\Qualification\CompanyDirectory;
 use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -59,6 +60,12 @@ class Board extends Component
         ];
     }
 
+    /**
+     * Re-renders the tasks once they were planned or ticked off from the notice drawer.
+     */
+    #[On('tasks-saved')]
+    public function refreshTasks(): void {}
+
     public function render(CompanyDirectory $companies): View
     {
         $company = $companies->current();
@@ -73,7 +80,7 @@ class Board extends Component
             'openCount' => (clone $tasks)->where('status', 'a_faire')->count(),
             'doneCount' => (clone $tasks)->where('status', 'faite')->count(),
             'lateCount' => (clone $tasks)->where('status', 'a_faire')->whereDate('due_on', '<', $today)->count(),
-            'notices' => Notice::query()->whereNotNull('deadline_on')->orderBy('deadline_on')->paginate($this->perPageFor('avis'), pageName: 'avis'),
+            'notices' => Notice::query()->whereNotNull('deadline_on')->orderBy('deadline_on')->paginate($this->perPageFor('avis_page'), pageName: 'avis_page'),
         ]);
     }
 }

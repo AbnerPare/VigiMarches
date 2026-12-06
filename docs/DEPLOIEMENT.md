@@ -90,7 +90,19 @@ Services facultatifs, désactivés tant qu’ils sont vides :
 | `INFOMANIAK_AI_EMBEDDING_PRIVATE` | `false` par défaut : les réponses de l’entreprise ne sont pas envoyées au service d’IA. Mettez `true` seulement si le modèle tourne sur un serveur que vous contrôlez |
 | `GEMINI_*`, `ANTHROPIC_*` | Modèles de repli |
 | `AWS_*` | Stockage des documents sur S3 Infomaniak |
-| `SMS_*`, `WHATSAPP_*` | Alertes aux abonnés |
+| `SMS_*`, `WHATSAPP_*` | Alertes aux abonnés ; `SMS_*` sert aussi aux codes de connexion de secours |
+
+Double authentification, facultative : chaque utilisateur l’active depuis le menu du profil, « Sécurité ».
+
+| Variable | Rôle |
+| --- | --- |
+| `TWO_FACTOR_TRUST_DAYS` | Durée pendant laquelle un appareil de confiance ne redemande pas le code (30 jours par défaut) |
+| `SMS_URL`, `SMS_TOKEN` | Adresse et clé de la passerelle SMS. Sans `SMS_URL`, seule l’application d’authentification et les codes de récupération sont proposés |
+| `SMS_METHOD`, `SMS_FORMAT` | `POST` et `json` par défaut ; `form` pour un envoi en formulaire |
+| `SMS_HEADERS` | En-têtes séparés par `\|`, `:token` est remplacé par `SMS_TOKEN` (par défaut `Authorization: Bearer :token`) |
+| `SMS_TO_FIELD`, `SMS_MESSAGE_FIELD`, `SMS_SENDER_FIELD`, `SMS_SENDER` | Noms des champs attendus par la passerelle (`to`, `message`, `from`) et nom d’expéditeur |
+
+Un utilisateur qui a perdu son téléphone et ses codes de récupération est débloqué par un administrateur : Utilisateurs, fiche de la personne, « Réinitialiser la double authentification ».
 
 Protégez le fichier : `chmod 640 .env` et `chown "$USER":www-data .env`.
 

@@ -177,6 +177,14 @@ class VersionTwoController extends Controller
 
         $company = $companies->current();
         $requirements = $text === '' ? [] : $documents->read($text);
+        $linkedNotice = $text === '' && $request->file('file') === null && filled($data['notice_id'] ?? null)
+            ? Notice::query()->find($data['notice_id'])
+            : null;
+
+        if ($linkedNotice !== null && is_array($linkedNotice->requirements)) {
+            $requirements = $linkedNotice->requirements;
+        }
+
         $items = VaultItem::query()->where('company_id', $company->id)->get();
         $gaps = Rules::gaps(
             $requirements,
@@ -186,6 +194,10 @@ class VersionTwoController extends Controller
 
         if ($request->file('file') !== null && $text === '') {
             $gaps[] = 'Le fichier n’a pas livré de texte.';
+        }
+
+        if ($linkedNotice !== null && ! is_array($linkedNotice->requirements)) {
+            $gaps[] = 'Les pièces de l’avis lié ne sont pas lues : coller le texte ou déposer le PDF.';
         }
         $tariffs = $items->where('kind', 'tarif')->map(fn (VaultItem $item) => [
             'label' => $item->label,

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -158,6 +159,12 @@ class Board extends Component
     {
         return BidResponse::query()->where('company_id', app(CompanyDirectory::class)->current()->id);
     }
+
+    /**
+     * Re-renders the responses once one was saved from the notice drawer.
+     */
+    #[On('response-saved')]
+    public function refreshResponses(): void {}
 
     public function render(CompanyDirectory $companies): View
     {

@@ -22,7 +22,9 @@
                 @if ($showNotice)
                     <livewire:drawers.notice-panel :notice-id="(int) $noticeId" wire:key="outcome-notice-{{ $noticeId }}" />
                 @endif
-                @if (in_array('steps', $linked, true))
+                @if (in_array('steps', $linked, true) && auth()->user()->can('execution.ecrire'))
+                    <livewire:drawers.outcome-steps-panel :outcome-id="$editingId" close="$parent.closeLinked('steps')" wire:key="outcome-steps-{{ $editingId }}" />
+                @elseif (in_array('steps', $linked, true))
                     <x-ui.drawer-panel :title="__('drawer.steps')" close="closeLinked('steps')">
                         @forelse ($steps as $step)
                             <a class="block border-b border-gray-100 py-2 text-sm hover:underline dark:border-white/10" href="{{ url('/execution?etape='.$step->id) }}">{{ $step->title }}</a>
@@ -82,15 +84,29 @@
         </x-slot:filter>
         <ul class="space-y-2 text-sm">
             @forelse ($outcomes as $outcome)
-                <li class="rounded border border-zinc-200 bg-white px-4 py-3" wire:key="outcome-{{ $outcome->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'recours' ? {{ $outcome->appeal_on ? 'true' : 'false' }} : {{ $outcome->appeal_on ? 'false' : 'true' }}))">
-                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $outcome->id }})">{{ $outcome->object }}</button>
-                    @if ($outcome->notice_id && auth()->user()->can('avis.lire'))
-                        <button type="button" class="mt-1 block text-gray-500 hover:underline" wire:click="showNotice({{ $outcome->notice_id }})">{{ __('drawer.notice') }}</button>
-                    @endif
-                    <div class="mt-1 text-zinc-600">
-                        {{ $outcome->result ?: 'Résultat non écrit' }}
-                        — recours {{ $outcome->appeal_on ? $outcome->appeal_on->format('d/m/Y') : 'délai non écrit' }}
+                <li class="flex items-start justify-between gap-3 rounded border border-zinc-200 bg-white px-4 py-3" wire:key="outcome-{{ $outcome->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'recours' ? {{ $outcome->appeal_on ? 'true' : 'false' }} : {{ $outcome->appeal_on ? 'false' : 'true' }}))">
+                    <div class="min-w-0 flex-1">
+                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $outcome->id }})">{{ $outcome->object }}</button>
+                        @if ($outcome->notice_id && auth()->user()->can('avis.lire'))
+                            <button type="button" class="mt-1 block text-gray-500 hover:underline" wire:click="showNotice({{ $outcome->notice_id }})">{{ __('drawer.notice') }}</button>
+                        @endif
+                        <div class="mt-1 text-zinc-600">
+                            {{ $outcome->result ?: 'Résultat non écrit' }}
+                            — recours {{ $outcome->appeal_on ? $outcome->appeal_on->format('d/m/Y') : 'délai non écrit' }}
+                        </div>
                     </div>
+                    <x-ui.row-actions>
+                        @can('resultats.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $outcome->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @can('resultats.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $outcome->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $outcome->object]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-ui.row-actions>
                 </li>
             @empty
                 <li class="text-zinc-600">Aucun résultat.</li>

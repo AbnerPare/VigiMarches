@@ -8,8 +8,10 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TwoFactorSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -21,6 +23,21 @@ Route::middleware('guest')->group(function () {
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
     Route::post('reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+
+    Route::get('deux-facteurs', [TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
+    Route::post('deux-facteurs', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:20,1')->name('two-factor.verify');
+    Route::post('deux-facteurs/sms', [TwoFactorChallengeController::class, 'sendSms'])->middleware('throttle:6,1')->name('two-factor.sms');
+});
+
+Route::middleware('auth')->prefix('securite')->name('security.')->group(function () {
+    Route::get('/', [TwoFactorSettingsController::class, 'show'])->name('show');
+    Route::post('double-authentification', [TwoFactorSettingsController::class, 'begin'])->name('begin');
+    Route::post('double-authentification/confirmer', [TwoFactorSettingsController::class, 'confirm'])->middleware('throttle:10,1')->name('confirm');
+    Route::post('double-authentification/codes', [TwoFactorSettingsController::class, 'regenerateCodes'])->middleware('throttle:6,1')->name('codes');
+    Route::delete('double-authentification', [TwoFactorSettingsController::class, 'disable'])->middleware('throttle:6,1')->name('disable');
+    Route::post('telephone', [TwoFactorSettingsController::class, 'sendPhoneCode'])->middleware('throttle:6,1')->name('phone');
+    Route::post('telephone/confirmer', [TwoFactorSettingsController::class, 'confirmPhone'])->middleware('throttle:10,1')->name('phone.confirm');
+    Route::delete('telephone', [TwoFactorSettingsController::class, 'removePhone'])->name('phone.remove');
 });
 
 Route::middleware('auth')->group(function () {

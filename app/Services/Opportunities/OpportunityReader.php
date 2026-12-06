@@ -155,7 +155,7 @@ class OpportunityReader
         $public = [
             'from' => $fromDay,
             'to' => $toDay,
-            'period' => $from->locale('fr')->isoFormat('D MMMM YYYY').' — '.$today->locale('fr')->isoFormat('D MMMM YYYY'),
+            'period' => $from->locale(app()->getLocale())->isoFormat('D MMMM YYYY').' — '.$today->locale(app()->getLocale())->isoFormat('D MMMM YYYY'),
             'markets_label' => (string) count($window),
             'average_label' => $this->averageLabel($window),
             'fruitless_label' => $this->shareLabel($window, fn (array $market): bool => $market['fruitless']),
@@ -896,7 +896,7 @@ class OpportunityReader
             return 'date non écrite';
         }
 
-        return Carbon::parse($day)->locale('fr')->isoFormat('D MMMM YYYY');
+        return Carbon::parse($day)->locale(app()->getLocale())->isoFormat('D MMMM YYYY');
     }
 
     private function inWindow(?string $day, string $from, string $to): bool

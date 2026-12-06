@@ -6,7 +6,7 @@
             <x-ui.icon name="building-office" />
         @endif
     </button>
-    <label class="sr-only" for="headerOrganizationSelector">Organisation</label>
+    <label class="sr-only" for="headerOrganizationSelector">{{ __('Organisation') }}</label>
     <select
         id="headerOrganizationSelector"
         class="organization-select2"

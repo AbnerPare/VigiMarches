@@ -17,6 +17,10 @@
             <svg class="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-5.5-2.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM10 12a5.99 5.99 0 0 0-4.793 2.39A6.483 6.483 0 0 0 10 16.5a6.483 6.483 0 0 0 4.793-2.11A5.99 5.99 0 0 0 10 12Z" clip-rule="evenodd"/></svg>
             {{ __('ui.profile') }}
         </a>
+        <a class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-950 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5" href="{{ route('security.show') }}">
+            <x-ui.icon name="shield" class="h-5 w-5 text-gray-500" />
+            {{ __('Sécurité') }}
+        </a>
 
         <div class="mx-3 my-1 border-t border-gray-100 dark:border-white/10"></div>
         <div class="fi-theme-switcher px-2 py-1">

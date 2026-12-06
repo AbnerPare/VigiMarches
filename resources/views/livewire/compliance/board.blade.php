@@ -22,13 +22,23 @@
         </x-slot:filter>
         <ul class="space-y-2 text-sm">
             @forelse ($appeals as $appeal)
-                <li class="relative rounded border border-zinc-200 bg-white px-4 py-3 pr-16" wire:key="appeal-{{ $appeal->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'preuve' ? {{ filled($appeal->proof) ? 'true' : 'false' }} : {{ filled($appeal->proof) ? 'false' : 'true' }}))">
-                    <div class="absolute right-2 top-2">
+                <li class="flex items-start justify-between gap-3 rounded border border-zinc-200 bg-white px-4 py-3" wire:key="appeal-{{ $appeal->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'preuve' ? {{ filled($appeal->proof) ? 'true' : 'false' }} : {{ filled($appeal->proof) ? 'false' : 'true' }}))">
+                    <button type="button" class="min-w-0 flex-1 text-left font-medium hover:underline" wire:click="edit({{ $appeal->id }})">{{ $appeal->title }} — interne</button>
+                    <x-ui.row-actions>
                         <x-ui.icon-button tooltip="{{ __('ui.download') }}" href="{{ url('/conformite/'.$appeal->id.'/document') }}">
                             <x-ui.icon name="download" />
                         </x-ui.icon-button>
-                    </div>
-                    <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $appeal->id }})">{{ $appeal->title }} — interne</button>
+                        @can('conformite.valider')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $appeal->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @can('conformite.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $appeal->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $appeal->title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-ui.row-actions>
                 </li>
             @empty
                 <li class="text-zinc-600">Aucun projet.</li>
@@ -48,7 +58,9 @@
                         @endif
                     </x-ui.drawer-panel>
                 @endif
-                @if (in_array('outcome', $linked, true) && $linkedOutcome)
+                @if (in_array('outcome', $linked, true) && $linkedOutcome && auth()->user()->can('resultats.ecrire'))
+                    <livewire:drawers.outcome-panel :outcome-id="$linkedOutcome->id" close="$parent.closeLinked('outcome')" wire:key="compliance-outcome-{{ $linkedOutcome->id }}" />
+                @elseif (in_array('outcome', $linked, true) && $linkedOutcome)
                     <x-ui.drawer-panel :title="__('screens.save_an_outcome')" :subtitle="$linkedOutcome->object" close="closeLinked('outcome')" :href="url('/resultats?resultat='.$linkedOutcome->id)">
                         <p class="text-sm">{{ $linkedOutcome->result ?: __('ui.not_written') }}</p>
                     </x-ui.drawer-panel>

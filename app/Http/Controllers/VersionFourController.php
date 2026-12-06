@@ -11,6 +11,7 @@ use App\Models\Outcome;
 use App\Models\Participation;
 use App\Models\RelaisReport;
 use App\Services\Qualification\CompanyDirectory;
+use App\Services\Relais\RelaisPublisher;
 use App\Services\Suite\DossierWriter;
 use App\Services\Suite\Rules;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VersionFourController extends Controller
@@ -184,14 +186,65 @@ class VersionFourController extends Controller
         ]);
     }
 
-    public function validateRelais(RelaisReport $report): RedirectResponse
+    /**
+     * Validates a field photo: the notice typed from it joins the notice list with the "Relais terrain" source.
+     */
+    public function validateRelais(Request $request, RelaisReport $report, RelaisPublisher $publisher): RedirectResponse
     {
-        if ($report->status === 'doublon') {
-            return redirect('/relais/suivi')->with('status', 'Ce relais est déjà marqué comme doublon.');
+        if (! $report->isPending()) {
+            return redirect('/relais/suivi')->with('status', __('Ce relais est déjà traité.'));
         }
 
-        $report->forceFill(['status' => 'valide'])->save();
+        $data = $request->validate([
+            'object' => ['required', 'string', 'max:2000'],
+            'kind' => ['nullable', Rule::in(['avis', 'rectificatif', 'annulation', 'report', 'resultat'])],
+            'authority' => ['nullable', 'string', 'max:255'],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'deadline_on' => ['nullable', 'date'],
+        ], [
+            'object.required' => __('L’objet de l’avis est requis.'),
+            'deadline_on.date' => __('La date limite n’est pas valable.'),
+        ]);
 
-        return redirect('/relais/suivi')->with('status', 'L’avis du relais est validé.');
+        $notice = $publisher->publish($report, $data);
+        $joined = $notice->sightings()->where('source_id', '!=', $publisher->source()->id)->exists();
+
+        return redirect('/relais/suivi')->with('status', $joined
+            ? __('Relais validé. L’avis existait déjà : la photo du relais y est ajoutée comme source.')
+            : __('Relais validé. L’avis est ajouté à la liste des avis.'));
+    }
+
+    public function rejectRelais(RelaisReport $report, RelaisPublisher $publisher): RedirectResponse
+    {
+        if (! $report->isPending()) {
+            return redirect('/relais/suivi')->with('status', __('Ce relais est déjà traité.'));
+        }
+
+        $publisher->reject($report);
+
+        return redirect('/relais/suivi')->with('status', __('Relais rejeté. Aucun avis n’est créé.'));
+    }
+
+    public function deleteRelais(RelaisReport $report, RelaisPublisher $publisher): RedirectResponse
+    {
+        $publisher->delete($report);
+
+        return redirect('/relais/suivi')->with('status', __('Relais supprimé.'));
+    }
+
+    public function relaisPhoto(RelaisReport $report): BinaryFileResponse
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($report->path), 404);
+
+        $mime = (string) $disk->mimeType($report->path);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true), 404);
+
+        return response()->file($disk->path($report->path), [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=3600',
+            'Content-Security-Policy' => "default-src 'none'",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

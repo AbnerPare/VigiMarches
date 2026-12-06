@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Models\UserGroup;
+use App\Services\Security\Totp;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -34,6 +35,18 @@ class UserFactory extends Factory
             'group_id' => fn (): int => UserGroup::idFor(UserRole::Lecteur),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Indicate that the account has a confirmed authenticator app.
+     */
+    public function withTwoFactor(?string $secret = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'two_factor_secret' => $secret ?? Totp::generateSecret(),
+            'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => [],
+        ]);
     }
 
     /**

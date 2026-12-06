@@ -99,7 +99,7 @@
                         @if ($expiry === null)
                             {{ __('ui.not_written') }}
                         @else
-                            <div>{{ $item->expires_on->locale('fr')->isoFormat('D MMMM YYYY') }}</div>
+                            <div>{{ $item->expires_on->locale(app()->getLocale())->isoFormat('D MMMM YYYY') }}</div>
                             @if ($past)
                                 <x-ui.badge tone="danger">Expiré</x-ui.badge>
                             @elseif ($soon)
@@ -139,7 +139,7 @@
                     <x-slot:primary>
                         <x-ui.list-cell col="item" class="font-medium text-gray-950 dark:text-white">{{ $reminder->item->label }}</x-ui.list-cell>
                     </x-slot:primary>
-                    <x-ui.list-cell col="expiry">{{ $reminder->item->expires_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="expiry">{{ $reminder->item->expires_on?->locale(app()->getLocale())->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}</x-ui.list-cell>
                     <x-ui.list-cell col="status">{{ VaultLabels::reminder($reminder->status) }}</x-ui.list-cell>
                 </x-ui.list-row>
             @empty
@@ -164,7 +164,7 @@
                     @if (in_array('reminders', $linked, true))
                         <x-ui.drawer-panel :title="__('drawer.reminders')" close="closeLinked('reminders')">
                             @forelse ($itemReminders as $reminder)
-                                <p class="border-b border-gray-100 py-2 text-sm dark:border-white/10">{{ $reminder->remind_on?->locale('fr')->isoFormat('D MMMM YYYY') }} — {{ \App\Support\VaultLabels::reminder($reminder->status) }}</p>
+                                <p class="border-b border-gray-100 py-2 text-sm dark:border-white/10">{{ $reminder->remind_on?->locale(app()->getLocale())->isoFormat('D MMMM YYYY') }} — {{ \App\Support\VaultLabels::reminder($reminder->status) }}</p>
                             @empty
                                 <p class="text-sm text-gray-500">Aucun rappel pour cette pièce.</p>
                             @endforelse

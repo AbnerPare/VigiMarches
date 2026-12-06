@@ -30,6 +30,7 @@ class SteeringTest extends TestCase
         parent::setUp();
 
         $this->today = CarbonImmutable::parse('2026-12-03', config('vigimarches.timezone'))->startOfDay();
+        $this->travelTo($this->today->setTime(12, 0));
         $this->companyId = (int) app(CompanyDirectory::class)->filinfo()->id;
     }
 

@@ -154,7 +154,7 @@
                         @endcan
                     @endif
                 </x-slot:rail>
-                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Le texte collé est lu en premier. Un fichier sans texte lisible est signalé comme un manque.</p>
+                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Le texte collé est lu en premier, puis le fichier. Sans l’un ni l’autre, les pièces déjà lues sur l’avis lié sont reprises. Un fichier sans texte lisible est signalé comme un manque.</p>
                 <form id="response-form" class="grid gap-4" wire:submit="save">
                     <x-ui.field label="Avis lié">
                         <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model.live="noticeId">

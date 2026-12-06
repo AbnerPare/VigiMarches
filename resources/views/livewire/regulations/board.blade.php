@@ -73,16 +73,30 @@
         </x-slot:filter>
         <ul class="space-y-2 text-sm">
             @forelse ($texts as $text)
-                <li class="relative rounded border border-zinc-200 bg-white px-4 py-3 pr-16" wire:key="text-{{ $text->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $text->status }}')">
-                    @if ($text->status !== 'validee' && auth()->user()->can('textes.valider'))
-                        <div class="absolute right-2 top-2">
-                            <x-ui.icon-button tooltip="{{ __('screens.validate_rule') }}" wire:click="validateRegulation({{ $text->id }})" wire:loading.attr="disabled">
-                                <x-ui.icon name="check" />
+                <li class="flex items-start justify-between gap-3 rounded border border-zinc-200 bg-white px-4 py-3" wire:key="text-{{ $text->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $text->status }}')">
+                    <div class="min-w-0 flex-1">
+                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $text->id }})">{{ $text->title }} — {{ $text->status === 'validee' ? 'Validée' : 'Proposée' }}</button>
+                        <div class="mt-1 text-zinc-600">{{ $text->summary ?: 'Résumé non écrit.' }}</div>
+                    </div>
+                    <x-ui.row-actions>
+                        @if ($text->status !== 'validee')
+                            @can('textes.valider')
+                                <x-ui.icon-button tooltip="{{ __('screens.validate_rule') }}" wire:click="validateRegulation({{ $text->id }})" wire:loading.attr="disabled">
+                                    <x-ui.icon name="check" />
+                                </x-ui.icon-button>
+                            @endcan
+                        @endif
+                        @can('textes.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $text->id }})">
+                                <x-ui.icon name="pencil" />
                             </x-ui.icon-button>
-                        </div>
-                    @endif
-                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $text->id }})">{{ $text->title }} — {{ $text->status === 'validee' ? 'Validée' : 'Proposée' }}</button>
-                    <div class="mt-1 text-zinc-600">{{ $text->summary ?: 'Résumé non écrit.' }}</div>
+                        @endcan
+                        @can('textes.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $text->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $text->title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-ui.row-actions>
                 </li>
             @empty
                 <li class="text-zinc-600">Aucun texte.</li>

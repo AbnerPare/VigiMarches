@@ -53,12 +53,13 @@ class Dashboard extends Component
         $company = $companies->current();
 
         $stages = array_filter([
-            'notices' => $canNotices ? ['label' => 'Avis lus', 'href' => url('/avis')] : null,
-            'qualified' => Gate::allows('qualification.lire') ? ['label' => 'Avis qualifiés', 'href' => url('/qualification')] : null,
-            'decided' => Gate::allows('decision.lire') ? ['label' => 'Décisions de répondre', 'href' => url('/decision')] : null,
-            'responses' => Gate::allows('reponses.lire') ? ['label' => 'Réponses préparées', 'href' => url('/reponses')] : null,
-            'won' => Gate::allows('resultats.lire') ? ['label' => 'Marchés attribués', 'href' => url('/resultats')] : null,
+            'notices' => $canNotices ? ['label' => __('Avis lus'), 'href' => url('/avis')] : null,
+            'qualified' => Gate::allows('qualification.lire') ? ['label' => __('Avis qualifiés'), 'href' => url('/qualification')] : null,
+            'decided' => Gate::allows('decision.lire') ? ['label' => __('Décisions de répondre'), 'href' => url('/decision')] : null,
+            'responses' => Gate::allows('reponses.lire') ? ['label' => __('Réponses préparées'), 'href' => url('/reponses')] : null,
+            'won' => Gate::allows('resultats.lire') ? ['label' => __('Marchés attribués'), 'href' => url('/resultats')] : null,
         ]);
+        $translate = static fn (array $labels): array => array_map(static fn (string $label): string => __($label), $labels);
 
         return view('livewire.home.dashboard', [
             'today' => $today,
@@ -73,9 +74,9 @@ class Dashboard extends Component
             'review' => Gate::allows('revue.lire') ? $statistics->review($company->id, $today) : null,
             'stages' => $stages,
             'pipeline' => count($stages) > 1 ? $statistics->pipeline($company->id) : null,
-            'periods' => HomeStatistics::PERIODS,
-            'dimensions' => HomeStatistics::DIMENSIONS,
-            'sorts' => HomeStatistics::SORTS,
+            'periods' => $translate(HomeStatistics::PERIODS),
+            'dimensions' => $translate(HomeStatistics::DIMENSIONS),
+            'sorts' => $translate(HomeStatistics::SORTS),
         ]);
     }
 

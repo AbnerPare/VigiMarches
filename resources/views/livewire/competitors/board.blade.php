@@ -72,9 +72,23 @@
         </x-slot:filter>
         <ul class="space-y-2 text-sm">
             @forelse ($competitors as $row)
-                <li class="rounded border border-zinc-200 bg-white px-4 py-3" wire:key="competitor-{{ $row['model']->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'gains' ? {{ $row['wins'] > 0 ? 'true' : 'false' }} : {{ $row['wins'] > 0 ? 'false' : 'true' }}))">
-                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $row['model']->id }})">{{ $row['model']->name }}</button>
-                    <div class="mt-1 text-zinc-600">{{ $row['wins'] }} gain(s), {{ $row['total'] }} participation(s). {{ $row['conclusion'] }}</div>
+                <li class="flex items-start justify-between gap-3 rounded border border-zinc-200 bg-white px-4 py-3" wire:key="competitor-{{ $row['model']->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || (state === 'gains' ? {{ $row['wins'] > 0 ? 'true' : 'false' }} : {{ $row['wins'] > 0 ? 'false' : 'true' }}))">
+                    <div class="min-w-0 flex-1">
+                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $row['model']->id }})">{{ $row['model']->name }}</button>
+                        <div class="mt-1 text-zinc-600">{{ $row['wins'] }} gain(s), {{ $row['total'] }} participation(s). {{ $row['conclusion'] }}</div>
+                    </div>
+                    <x-ui.row-actions>
+                        @can('concurrents.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $row['model']->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @can('concurrents.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $row['model']->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $row['model']->name]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-ui.row-actions>
                 </li>
             @empty
                 <li class="text-zinc-600">Aucune participation enregistrée.</li>

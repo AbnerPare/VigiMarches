@@ -59,6 +59,30 @@ class Board extends Component
                 $this->edit($id);
             }
         });
+        $this->openFromQuery('decider', function (int $noticeId): void {
+            $this->decideNotice($noticeId);
+        });
+    }
+
+    /**
+     * Opens the decision of a notice: the existing one of the current company, or a new one on that notice.
+     */
+    public function decideNotice(int $noticeId): void
+    {
+        if (! Notice::query()->whereKey($noticeId)->exists()) {
+            return;
+        }
+
+        $decisionId = $this->ownDecisions()->where('notice_id', $noticeId)->latest('id')->value('id');
+
+        if ($decisionId !== null) {
+            $this->edit((int) $decisionId);
+
+            return;
+        }
+
+        $this->create();
+        $this->noticeId = $noticeId;
     }
 
     public function create(): void
@@ -139,7 +163,7 @@ class Board extends Component
                 'author' => ['label' => 'Auteur', 'min' => 8],
                 'decided' => ['label' => 'Enregistré', 'min' => 9, 'grow' => null],
                 'deadline' => ['label' => __('ui.deadline'), 'min' => 8, 'grow' => null],
-            ]),
+            ], actions: Gate::any(['decision.valider', 'decision.supprimer'])),
         ];
     }
 
@@ -158,14 +182,20 @@ class Board extends Component
         $company = $companies->current();
         $ids = Qualification::query()->where('status', '!=', 'ecarte')->pluck('notice_id');
         $decisions = Decision::query()->where('company_id', $company->id);
+        $notices = Notice::query()
+            ->when($ids->isNotEmpty(), fn ($query) => $query->whereIn('id', $ids))
+            ->orderByDesc('id')
+            ->limit(80)
+            ->get();
+        $selectedId = (int) $this->noticeId;
+
+        if ($selectedId > 0 && ! $notices->contains('id', $selectedId) && ($selected = Notice::query()->find($selectedId)) !== null) {
+            $notices->prepend($selected);
+        }
 
         return view('livewire.decisions.board', [
             'company' => $company,
-            'notices' => Notice::query()
-                ->when($ids->isNotEmpty(), fn ($query) => $query->whereIn('id', $ids))
-                ->orderByDesc('id')
-                ->limit(80)
-                ->get(),
+            'notices' => $notices,
             'decisions' => (clone $decisions)->with('notice')->latest('id')->paginate($this->perPageFor('fiches'), pageName: 'fiches'),
             'recordCount' => (clone $decisions)->count(),
             'respondCount' => (clone $decisions)->where('choice', 'repondre')->count(),

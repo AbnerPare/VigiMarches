@@ -2,7 +2,7 @@
     use App\Support\DecisionLabels;
 
     $selected = $notices->firstWhere('id', (int) $noticeId);
-    $deadline = $selected?->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY');
+    $deadline = $selected?->deadline_on?->locale(app()->getLocale())->isoFormat('D MMMM YYYY');
     $deadlineTime = is_array($selected?->details ?? null) ? ($selected->details['deadline_time'] ?? null) : null;
     $lots = is_array($selected?->details ?? null) && is_array($selected->details['lots'] ?? null) ? $selected->details['lots'] : [];
 @endphp
@@ -82,13 +82,25 @@
                     </x-slot:primary>
                     <x-ui.list-cell col="choice"><x-ui.badge :tone="$choiceTone">{{ $choiceLabel }}</x-ui.badge></x-ui.list-cell>
                     <x-ui.list-cell col="author">{{ $decision->author_name ?: __('ui.not_written') }}</x-ui.list-cell>
-                    <x-ui.list-cell col="decided">{{ $decision->decided_at?->timezone(config('vigimarches.timezone'))->locale('fr')->isoFormat('D MMMM YYYY HH:mm') ?? __('ui.not_written') }}</x-ui.list-cell>
+                    <x-ui.list-cell col="decided">{{ $decision->decided_at?->timezone(config('vigimarches.timezone'))->locale(app()->getLocale())->isoFormat('D MMMM YYYY HH:mm') ?? __('ui.not_written') }}</x-ui.list-cell>
                     <x-ui.list-cell col="deadline">
-                        {{ $decision->notice->deadline_on?->locale('fr')->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}
+                        {{ $decision->notice->deadline_on?->locale(app()->getLocale())->isoFormat('D MMMM YYYY') ?? __('ui.not_written') }}
                         @if (is_array($decision->notice->details) && filled($decision->notice->details['deadline_time'] ?? null))
                             <div class="text-gray-500">{{ $decision->notice->details['deadline_time'] }}</div>
                         @endif
                     </x-ui.list-cell>
+                    <x-slot:actions>
+                        @can('decision.valider')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $decision->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @can('decision.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $decision->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $decision->notice->object]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-slot:actions>
                 </x-ui.list-row>
             @empty
                 <x-ui.empty>Aucune décision. Une décision se prend sur un avis qui n’a pas été écarté.</x-ui.empty>
@@ -147,7 +159,7 @@
                     <select class="js-select2 block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm ring-1 ring-gray-950/10 focus:ring-2 focus:ring-gray-900 dark:bg-gray-950 dark:text-white dark:ring-white/15" wire:model.live="noticeId" required>
                         <option value="">Choisir</option>
                         @foreach ($notices as $notice)
-                            <option value="{{ $notice->id }}">{{ $notice->object }}</option>
+                            <option value="{{ $notice->id }}" @selected($notice->id === (int) $noticeId)>{{ $notice->object }}</option>
                         @endforeach
                     </select>
                 </x-ui.field>

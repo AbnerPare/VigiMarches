@@ -254,7 +254,7 @@ final class HomeStatistics
                     'object' => Str::limit(Str::squish((string) $notice->object), 140),
                     'authority' => filled($notice->authority) ? Str::squish((string) $notice->authority) : null,
                     'kind' => CollectionLabels::kind((string) $notice->kind)[0],
-                    'deadline' => $deadline->locale('fr')->isoFormat('D MMM YYYY'),
+                    'deadline' => $deadline->locale(app()->getLocale())->isoFormat('D MMM YYYY'),
                     'daysLeft' => (int) $today->startOfDay()->diffInDays($deadline),
                 ];
             })
@@ -322,24 +322,24 @@ final class HomeStatistics
 
     private function bucketLabel(CarbonImmutable $start, string $unit): string
     {
-        $fr = $start->locale('fr');
+        $local = $start->locale(app()->getLocale());
 
         return match ($unit) {
-            'day' => $fr->isoFormat('dddd D MMMM'),
-            'week' => 'Semaine du '.$fr->isoFormat('D MMMM'),
-            'month' => Str::ucfirst($fr->isoFormat('MMMM YYYY')),
-            default => $start->quarter.'ᵉ trimestre '.$start->year,
+            'day' => $local->isoFormat('dddd D MMMM'),
+            'week' => __('Semaine du :date', ['date' => $local->isoFormat('D MMMM')]),
+            'month' => Str::ucfirst($local->isoFormat('MMMM YYYY')),
+            default => __(':quarterᵉ trimestre :year', ['quarter' => $start->quarter, 'year' => $start->year]),
         };
     }
 
     private function bucketShort(CarbonImmutable $start, string $unit): string
     {
-        $fr = $start->locale('fr');
+        $local = $start->locale(app()->getLocale());
 
         return match ($unit) {
-            'day', 'week' => $fr->isoFormat('D MMM'),
-            'month' => $fr->isoFormat('MMM YY'),
-            default => 'T'.$start->quarter.' '.$start->format('y'),
+            'day', 'week' => $local->isoFormat('D MMM'),
+            'month' => $local->isoFormat('MMM YY'),
+            default => __('T:quarter :year', ['quarter' => $start->quarter, 'year' => $start->format('y')]),
         };
     }
 

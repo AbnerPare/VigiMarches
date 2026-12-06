@@ -9,11 +9,13 @@ use App\Livewire\Concerns\CallsPageAction;
 use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Livewire\Concerns\WithResponsiveLists;
+use App\Models\Decision;
 use App\Models\Qualification;
 use App\Services\Qualification\CompanyDirectory;
 use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -77,6 +79,13 @@ class Board extends Component
         $this->run(QualificationController::class, 'propose');
     }
 
+    /**
+     * Re-renders the rows once a decision or a qualification was saved from the notice drawer.
+     */
+    #[On('decision-saved')]
+    #[On('qualification-saved')]
+    public function refreshDecisions(): void {}
+
     public function decide(int $qualificationId, string $status): void
     {
         $this->run(QualificationController::class, 'decide', [
@@ -97,7 +106,7 @@ class Board extends Component
                 'score' => ['label' => 'Note', 'min' => 5, 'grow' => null],
                 'opportunity' => ['label' => 'Opportunité', 'min' => 7, 'grow' => null],
                 'decision' => ['label' => 'Décision', 'min' => 6, 'grow' => null],
-            ], actions: Gate::allows('qualification.valider')),
+            ], actions: Gate::allows('qualification.valider') || Gate::allows('decision.valider')),
         ];
     }
 
@@ -114,6 +123,7 @@ class Board extends Component
             'retainedCount' => (clone $query)->where('status', 'retenu')->count(),
             'setAsideCount' => (clone $query)->where('status', 'ecarte')->count(),
             'opportunityCount' => (clone $query)->whereNotNull('opportunity')->count(),
+            'decidedNotices' => Decision::query()->where('company_id', $company->id)->pluck('choice', 'notice_id'),
         ]);
     }
 }

@@ -36,6 +36,9 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'two_factor_last_step',
     ];
 
     /**
@@ -49,7 +52,28 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'group_id' => 'integer',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'array',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_step' => 'integer',
+            'phone_verified_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether a second factor is confirmed for this account.
+     */
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
+    }
+
+    /**
+     * Whether a login code may be sent by SMS: a verified phone number is required.
+     */
+    public function canReceiveSmsCodes(): bool
+    {
+        return filled($this->phone) && $this->phone_verified_at !== null;
     }
 
     /**

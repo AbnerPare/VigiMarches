@@ -108,6 +108,8 @@ trait CallsPageAction
             VersionFourController::class.'@storeTouch' => 'acheteurs.ecrire',
             VersionFourController::class.'@storeAppeal' => 'conformite.valider',
             VersionFourController::class.'@validateRelais' => 'relais.valider',
+            VersionFourController::class.'@rejectRelais' => 'relais.valider',
+            VersionFourController::class.'@deleteRelais' => 'relais.supprimer',
         ];
 
         return $abilities[$action] ?? 'parametres.ecrire';

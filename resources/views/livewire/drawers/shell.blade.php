@@ -6,18 +6,48 @@
             :subtitle="$notice->object"
             close="$wire.closeNotice()"
             save-key="avis"
-            :panels="1 + count($noticeLinked)"
+            :panels="1 + count($noticeLinked) + (int) ($noticeRelated !== null)"
             :searchable="false"
         >
             <x-slot:linked>
+                @if ($noticeRelated !== null && $noticeRelated['type'] === 'outcome')
+                    <livewire:drawers.outcome-panel :outcome-id="$noticeRelated['id']" close="$parent.closeNoticeRelated()" wire:key="shell-related-outcome-{{ $noticeRelated['id'] }}" />
+                @elseif ($noticeRelated !== null && $noticeRelated['type'] === 'response')
+                    <livewire:drawers.response-panel :response-id="$noticeRelated['id']" close="$parent.closeNoticeRelated()" wire:key="shell-related-response-{{ $noticeRelated['id'] }}" />
+                @endif
                 @foreach ($noticeLinked as $panel)
+                    @if ($livePanels[$panel] ?? false)
+                        @switch($panel)
+                            @case('decision')
+                                <livewire:drawers.notice-decision-panel :notice-id="$notice->id" wire:key="shell-notice-decision-{{ $notice->id }}" />
+                                @break
+                            @case('qualification')
+                                <livewire:drawers.notice-qualification-panel :notice-id="$notice->id" wire:key="shell-notice-qualification-{{ $notice->id }}" />
+                                @break
+                            @case('response')
+                                <livewire:drawers.response-panel :notice-id="$notice->id" close="$parent.toggleNoticeLinked('response')" wire:key="shell-notice-response-{{ $notice->id }}" />
+                                @break
+                            @case('tasks')
+                                <livewire:drawers.notice-tasks-panel :notice-id="$notice->id" wire:key="shell-notice-tasks-{{ $notice->id }}" />
+                                @break
+                        @endswitch
+                        @continue
+                    @endif
                     <x-ui.drawer-panel wire:key="shell-notice-{{ $panel }}" :title="__('drawer.'.$panel)" close="toggleNoticeLinked('{{ $panel }}')">
                         @if ($panel === 'similar')
                             @include('livewire.drawers.notice-similar', ['similar' => $close['similar']])
                         @elseif ($panel === 'similar_outcomes')
-                            @include('livewire.drawers.notice-similar-outcomes', ['outcomes' => $close['similar_outcomes']])
+                            @include('livewire.drawers.notice-similar-outcomes', [
+                                'outcomes' => $close['similar_outcomes'],
+                                'inPlace' => $canEditOutcome,
+                                'openId' => ($noticeRelated['type'] ?? null) === 'outcome' ? $noticeRelated['id'] : null,
+                            ])
                         @elseif ($panel === 'similar_responses')
-                            @include('livewire.drawers.notice-similar-responses', ['responses' => $close['similar_responses']])
+                            @include('livewire.drawers.notice-similar-responses', [
+                                'responses' => $close['similar_responses'],
+                                'inPlace' => $canEditResponse,
+                                'openId' => ($noticeRelated['type'] ?? null) === 'response' ? $noticeRelated['id'] : null,
+                            ])
                         @else
                             @php $relationKey = $panels[$panel][0]; @endphp
                             @include('livewire.drawers.notice-links', [$relationKey => $relations[$relationKey], 'headings' => false])
@@ -49,7 +79,11 @@
                     @endforeach
                 @endif
             </x-slot:rail>
-            @include('livewire.drawers.notice-fields', ['notice' => $notice])
+            @include('livewire.drawers.notice-fields', [
+                'notice' => $notice,
+                'decisionCard' => isset($relations['decisions']),
+                'decision' => isset($relations['decisions']) ? $relations['decisions']->first() : null,
+            ])
         </x-ui.drawer>
     @endif
 

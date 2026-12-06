@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CompanyLogoController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\QualificationController;
@@ -10,6 +11,8 @@ use App\Http\Controllers\VersionFourController;
 use App\Http\Controllers\VersionThreeController;
 use App\Http\Controllers\VersionTwoController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/langue/{locale}', LocaleController::class)->middleware('throttle:20,1')->name('locale.switch');
 
 Route::middleware('auth')->group(function () {
     Route::view('/', 'welcome')->name('home');
@@ -23,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/relais', [RelaisController::class, 'store'])->middleware('can:relais.ecrire');
     Route::get('/relais/suivi', [VersionFourController::class, 'relaisQueue'])->middleware('can:relais.valider');
     Route::post('/relais/suivi/{report}/valider', [VersionFourController::class, 'validateRelais'])->middleware('can:relais.valider');
+    Route::post('/relais/suivi/{report}/rejeter', [VersionFourController::class, 'rejectRelais'])->middleware('can:relais.valider');
+    Route::delete('/relais/suivi/{report}', [VersionFourController::class, 'deleteRelais'])->middleware('can:relais.supprimer');
+    Route::get('/relais/suivi/{report}/photo', [VersionFourController::class, 'relaisPhoto'])->middleware('can:relais.valider')->name('relais.photo');
 
     Route::get('/qualification', [QualificationController::class, 'index'])->middleware('can:qualification.lire');
     Route::post('/qualification/profil', [QualificationController::class, 'profile'])->middleware('can:qualification.ecrire');

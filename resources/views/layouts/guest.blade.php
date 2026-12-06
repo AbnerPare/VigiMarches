@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-gray-100 font-sans text-gray-950 antialiased">
+        <div class="absolute right-4 top-4">
+            <x-locale-switcher />
+        </div>
         <div class="flex min-h-screen flex-col items-center justify-center px-4 py-10">
             <a href="{{ route('login') }}" class="mb-6 flex items-center gap-3">
                 <img src="{{ asset('icons/icon.svg') }}" alt="" class="h-10 w-10 rounded-lg">

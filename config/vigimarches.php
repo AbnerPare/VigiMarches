@@ -8,6 +8,14 @@ return [
     */
     'timezone' => 'Africa/Ouagadougou',
 
+    /*
+    | Langues proposées dans l'en-tête. La première est la langue par défaut.
+    */
+    'locales' => [
+        'fr' => 'Français',
+        'en' => 'English',
+    ],
+
     'revue' => [
         'starts_at' => '03:30',
         'due_at' => '05:00',
@@ -89,6 +97,34 @@ return [
         'sms_url' => env('SMS_URL'),
         'whatsapp_from' => env('WHATSAPP_FROM'),
         'whatsapp_url' => env('WHATSAPP_URL'),
+    ],
+
+    /*
+    | Envoi de SMS par le service de messagerie de l'entreprise : une requête
+    | HTTP réglable, sans fournisseur imposé. Sans SMS_URL, aucun SMS ne part.
+    | Dans SMS_HEADERS, :token est remplacé par SMS_TOKEN.
+    */
+    'sms' => [
+        'url' => env('SMS_URL'),
+        'method' => env('SMS_METHOD', 'POST'),
+        'format' => env('SMS_FORMAT', 'json'),
+        'token' => env('SMS_TOKEN'),
+        'headers' => env('SMS_HEADERS', 'Authorization: Bearer :token'),
+        'sender' => env('SMS_SENDER', 'VigiMarches'),
+        'to_field' => env('SMS_TO_FIELD', 'to'),
+        'message_field' => env('SMS_MESSAGE_FIELD', 'message'),
+        'sender_field' => env('SMS_SENDER_FIELD', 'from'),
+        'timeout' => (int) env('SMS_TIMEOUT', 10),
+    ],
+
+    /*
+    | Double authentification, facultative : chaque utilisateur l'active
+    | depuis la page Sécurité de son profil.
+    */
+    'security' => [
+        'trusted_device_days' => (int) env('TWO_FACTOR_TRUST_DAYS', 30),
+        'sms_code_minutes' => 10,
+        'recovery_codes' => 8,
     ],
 
     /*

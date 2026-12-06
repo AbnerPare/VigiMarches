@@ -9,6 +9,7 @@ use App\Livewire\Concerns\WithResponsiveLists;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserGroup;
+use App\Services\Security\TwoFactor;
 use App\Support\GroupGrants;
 use App\Support\ListLayout;
 use App\Support\UserAccounts;
@@ -237,6 +238,25 @@ class Board extends Component
             $this->editingId = null;
             $this->closeDrawer();
         }
+    }
+
+    /**
+     * Removes the second factor of another account (lost phone): the person sets it up again at the next login.
+     */
+    public function resetTwoFactor(int $userId, TwoFactor $twoFactor): void
+    {
+        Gate::authorize('comptes.ecrire');
+
+        $user = User::query()->findOrFail($userId);
+
+        if ($user->is(auth()->user())) {
+            $this->status = __('Votre propre double authentification se gère dans la page Sécurité.');
+
+            return;
+        }
+
+        $twoFactor->disable($user);
+        $this->status = __('La double authentification de :name est réinitialisée. Elle sera configurée à nouveau à la prochaine connexion.', ['name' => $user->name]);
     }
 
     /**

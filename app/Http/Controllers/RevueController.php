@@ -24,7 +24,7 @@ class RevueController extends Controller
 
         return view('revue.index', [
             'company' => $company,
-            'today' => $today->locale('fr')->isoFormat('dddd D MMMM YYYY'),
+            'today' => $today->locale(app()->getLocale())->isoFormat('dddd D MMMM YYYY'),
             'review' => Review::query()
                 ->where('company_id', $company->id)
                 ->whereDate('review_on', $today->toDateString())

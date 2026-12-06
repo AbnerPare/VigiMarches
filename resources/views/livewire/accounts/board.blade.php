@@ -10,8 +10,7 @@
     </x-ui.page-header>
 
     <p class="mt-3 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
-        Un utilisateur se crée, se modifie et se supprime ici. L’inscription publique crée un lecteur.
-        Votre propre groupe ne se change pas ici, et le dernier administrateur reste en place.
+        {{ __('Un utilisateur se crée, se modifie et se supprime ici. L’inscription publique crée un lecteur. Votre propre groupe ne se change pas ici, et le dernier administrateur reste en place.') }}
     </p>
 
     @if ($status)
@@ -51,7 +50,7 @@
                     </x-slot:primary>
                     <x-ui.list-cell col="email">{{ $user->email }}</x-ui.list-cell>
                     <x-ui.list-cell col="group">{{ $user->roleLabel() }}</x-ui.list-cell>
-                    <x-ui.list-cell col="company">{{ $user->company?->name ?: 'Aucune' }}</x-ui.list-cell>
+                    <x-ui.list-cell col="company">{{ $user->company?->name ?: __('Aucune') }}</x-ui.list-cell>
                     <x-slot:actions>
                         @can('comptes.ecrire')
                             <x-ui.icon-button tooltip="{{ __('screens.edit_user') }}" wire:click="edit({{ $user->id }})">
@@ -68,7 +67,7 @@
                     </x-slot:actions>
                 </x-ui.list-row>
             @empty
-                <x-ui.empty>Aucun utilisateur.</x-ui.empty>
+                <x-ui.empty>{{ __('Aucun utilisateur.') }}</x-ui.empty>
             @endforelse
         </x-ui.list>
         <x-ui.pagination :paginator="$users" />
@@ -149,6 +148,17 @@
                         :active="in_array('group', $linked, true)"
                         wire:click="toggleLinked('group')"
                     />
+                    @if ($editingUser->id !== $ownId && $editingUser->hasTwoFactor())
+                        @can('comptes.ecrire')
+                            <x-ui.drawer-rail-button
+                                icon="lock"
+                                :label="__('Réinitialiser la double authentification')"
+                                wire:click="resetTwoFactor({{ $editingUser->id }})"
+                                data-vm-confirm="{{ __(':name devra configurer à nouveau son application d’authentification à la prochaine connexion.', ['name' => $editingUser->name]) }}"
+                                data-vm-confirm-title="{{ __('Réinitialiser la double authentification ?') }}"
+                            />
+                        @endcan
+                    @endif
                     @if ($editingUser->id !== $ownId)
                         @can('comptes.supprimer')
                             <x-ui.drawer-rail-divider />

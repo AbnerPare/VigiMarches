@@ -62,7 +62,7 @@ class Board extends Component
 
         return view('livewire.revue.board', [
             'company' => $company,
-            'today' => $today->locale('fr')->isoFormat('dddd D MMMM YYYY'),
+            'today' => $today->locale(app()->getLocale())->isoFormat('dddd D MMMM YYYY'),
             'review' => Review::query()
                 ->where('company_id', $company->id)
                 ->whereDate('review_on', $today->toDateString())
@@ -81,7 +81,7 @@ class Board extends Component
                 })
                 ->with('notice')
                 ->orderByDesc('score')
-                ->paginate($this->perPageFor('avis'), pageName: 'avis'),
+                ->paginate($this->perPageFor('avis_page'), pageName: 'avis_page'),
         ]);
     }
 }

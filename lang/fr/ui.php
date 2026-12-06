@@ -31,6 +31,7 @@ return [
     'reference' => 'Référence',
     'deadline' => 'Date limite',
     'notices' => 'Avis',
+    'score' => 'Note',
     'sources' => 'Sources',
     'group' => 'Groupe',
     'groups' => 'Groupes',
@@ -69,4 +70,6 @@ return [
     'tag_remove' => 'Retirer « :item »',
     'tag_count' => ':count élément(s)',
     'approve' => 'Valider',
+    'language' => 'Langue',
+    'change_language' => 'Changer de langue',
 ];

@@ -92,6 +92,16 @@
                                     <x-ui.icon name="thumb-down" />
                                 </x-ui.icon-button>
                             @endcan
+                        @elseif ($qualification->status === 'retenu')
+                            @can('decision.valider')
+                                <x-ui.icon-button
+                                    :tooltip="$decidedNotices->has($qualification->notice_id) ? __('drawer.decision_view') : __('drawer.decision_make')"
+                                    :tone="$decidedNotices->has($qualification->notice_id) ? 'success' : 'default'"
+                                    wire:click="$dispatch('open-notice-decision', { id: {{ $qualification->notice_id }} })"
+                                >
+                                    <x-ui.icon name="scale" />
+                                </x-ui.icon-button>
+                            @endcan
                         @endif
                     </x-slot:actions>
                 </x-ui.list-row>

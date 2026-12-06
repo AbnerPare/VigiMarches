@@ -1,5 +1,5 @@
 {{-- Donut chart in SVG (circle of circumference 100, one stroke per segment) with its legend. --}}
-@props(['segments', 'total', 'centerLabel' => 'au total'])
+@props(['segments', 'total', 'centerLabel' => __('au total')])
 
 @php
     $tones = [

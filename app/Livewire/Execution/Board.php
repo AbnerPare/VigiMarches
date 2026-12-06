@@ -12,6 +12,7 @@ use App\Models\ContractEvent;
 use App\Models\Outcome;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -101,6 +102,12 @@ class Board extends Component
             $this->closeDrawer();
         }
     }
+
+    /**
+     * Re-renders the steps once their outcome was saved from the linked drawer.
+     */
+    #[On('outcome-saved')]
+    public function refreshOutcome(): void {}
 
     public function render(): View
     {

@@ -76,7 +76,7 @@ final class SteeringStatistics
             'end' => $end,
             'previousStart' => $previousStart,
             'previousEnd' => $previousEnd,
-            'label' => $start->locale('fr')->isoFormat('D MMM YYYY').' — '.$today->locale('fr')->isoFormat('D MMM YYYY'),
+            'label' => $start->locale(app()->getLocale())->isoFormat('D MMM YYYY').' — '.$today->locale(app()->getLocale())->isoFormat('D MMM YYYY'),
         ];
     }
 
@@ -184,8 +184,8 @@ final class SteeringStatistics
 
         for ($cursor = $start; $cursor->lessThanOrEqualTo($today); $cursor = $cursor->addMonthNoOverflow()) {
             $months[$cursor->format('Y-m')] = [
-                'label' => ucfirst($cursor->locale('fr')->isoFormat('MMMM YYYY')),
-                'short' => ucfirst($cursor->locale('fr')->isoFormat('MMM')),
+                'label' => ucfirst($cursor->locale(app()->getLocale())->isoFormat('MMMM YYYY')),
+                'short' => ucfirst($cursor->locale(app()->getLocale())->isoFormat('MMM')),
                 'values' => array_fill_keys(array_keys($series), 0),
             ];
         }
@@ -246,7 +246,7 @@ final class SteeringStatistics
             'tasks' => (clone $late)->with('notice:id,object')->orderBy('due_on')->limit(self::LIST_LIMIT)->get()
                 ->map(fn (WorkTask $task): array => [
                     'label' => (string) $task->label,
-                    'due' => $task->due_on?->locale('fr')->isoFormat('D MMM') ?? '',
+                    'due' => $task->due_on?->locale(app()->getLocale())->isoFormat('D MMM') ?? '',
                     'notice' => $task->notice?->object,
                 ])->all(),
             'toValidate' => BidResponse::query()->where('company_id', $companyId)->where('status', 'proposee')->count(),
@@ -256,7 +256,7 @@ final class SteeringStatistics
                     'id' => (int) $notice->id,
                     'object' => (string) $notice->object,
                     'authority' => $notice->authority ?: null,
-                    'deadline' => $notice->deadline_on->locale('fr')->isoFormat('D MMM'),
+                    'deadline' => $notice->deadline_on->locale(app()->getLocale())->isoFormat('D MMM'),
                     'daysLeft' => (int) $today->diffInDays($notice->deadline_on),
                 ])->all(),
             'vaultExpired' => (clone $vault)->whereDate('expires_on', '<', $day)->count(),
@@ -264,7 +264,7 @@ final class SteeringStatistics
             'vault' => (clone $vault)->orderBy('expires_on')->limit(self::LIST_LIMIT)->get(['label', 'expires_on'])
                 ->map(fn (VaultItem $item): array => [
                     'label' => (string) $item->label,
-                    'expires' => $item->expires_on->locale('fr')->isoFormat('D MMM YYYY'),
+                    'expires' => $item->expires_on->locale(app()->getLocale())->isoFormat('D MMM YYYY'),
                     'expired' => $item->expires_on->lt($today),
                 ])->all(),
         ];

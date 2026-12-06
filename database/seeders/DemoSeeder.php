@@ -440,9 +440,9 @@ class DemoSeeder extends Seeder
      */
     private function decisions(Company $company, Collection $notices): void
     {
-        $choices = ['repondre', 'attendre', 'renoncer', 'groupement', 'sous_traitance', 'repondre'];
+        $choices = ['repondre', 'repondre', 'repondre', 'repondre', 'groupement', 'sous_traitance', 'attendre', 'renoncer'];
 
-        foreach ($notices->slice(1, 6)->values() as $index => $notice) {
+        foreach ($notices->take(count($choices))->values() as $index => $notice) {
             Decision::query()->create([
                 'company_id' => $company->id,
                 'notice_id' => $notice->id,

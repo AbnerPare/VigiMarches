@@ -55,7 +55,7 @@ final class ProfileMatches
                 'authority' => $notice->authority ?: null,
                 'when' => $notice->deadline_on === null
                     ? 'date limite non écrite'
-                    : $notice->deadline_on->locale('fr')->isoFormat('D MMMM YYYY'),
+                    : $notice->deadline_on->locale(app()->getLocale())->isoFormat('D MMMM YYYY'),
                 'basis' => 'Proche du profil par le sens : '.$score.' %. Aucun mot du profil n’est exigé.',
                 'notice_id' => (int) $notice->id,
                 'flags' => ['Proche du métier'],

@@ -10,15 +10,19 @@ use App\Livewire\Concerns\CallsPageAction;
 use App\Livewire\Concerns\WithPerPage;
 use App\Livewire\Concerns\WithRecordDrawer;
 use App\Livewire\Concerns\WithResponsiveLists;
+use App\Models\Decision;
 use App\Models\Edition;
 use App\Models\Notice;
 use App\Models\NoticeSighting;
 use App\Models\Source;
 use App\Services\Collection\CollectionRunner;
 use App\Services\Collection\IssueGapFinder;
+use App\Services\Notices\NoticeRemover;
+use App\Services\Qualification\CompanyDirectory;
 use App\Support\ListLayout;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -76,6 +80,12 @@ class Board extends Component
         $this->status = null;
     }
 
+    /**
+     * Re-renders the rows once a decision was saved from the notice drawer.
+     */
+    #[On('decision-saved')]
+    public function refreshDecisions(): void {}
+
     public function collect(): void
     {
         $this->run(NoticeController::class, 'collect');
@@ -102,18 +112,39 @@ class Board extends Component
         $source = Source::query()->findOrFail($sourceId);
 
         if ($source->collector !== 'html') {
-            $this->status = 'Cette source fait partie de la collecte. Elle ne se supprime pas.';
+            $this->status = __('Cette source fait partie de la collecte. Elle ne se supprime pas.');
 
             return;
         }
 
         $source->delete();
-        $this->status = 'La source est supprimée.';
+        $this->status = __('La source est supprimée.');
 
         if ($this->editingId === $sourceId) {
             $this->editingId = null;
             $this->closeDrawer();
         }
+    }
+
+    /**
+     * Deletes a notice entered by mistake from a field relay; collected notices stay in the archive.
+     */
+    public function deleteNotice(int $noticeId, NoticeRemover $remover): void
+    {
+        Gate::authorize('avis.supprimer');
+        $notice = Notice::query()->with('sightings.source')->findOrFail($noticeId);
+        $reasons = $remover->blockers($notice);
+
+        if ($reasons !== []) {
+            $this->status = implode(' ', $reasons);
+
+            return;
+        }
+
+        $returned = $remover->delete($notice);
+        $this->status = $returned > 0
+            ? trans_choice('L’avis est supprimé. La photo du relais revient dans les relais à traiter.|L’avis est supprimé. Les :count photos du relais reviennent dans les relais à traiter.', $returned)
+            : __('L’avis est supprimé.');
     }
 
     /**
@@ -129,25 +160,26 @@ class Board extends Component
                 'reference' => ['label' => __('ui.reference'), 'min' => 9],
                 'deadline' => ['label' => __('ui.deadline'), 'min' => 6, 'grow' => null],
                 'sources' => ['label' => __('ui.sources'), 'min' => 8],
-            ]),
+            ], actions: Gate::any(['decision.valider', 'avis.supprimer'])),
             ListLayout::make('editions', [
-                'title' => ['label' => 'Édition', 'min' => 14, 'grow' => 2],
+                'title' => ['label' => __('Édition'), 'min' => 14, 'grow' => 2],
                 'source' => ['label' => __('ui.source'), 'min' => 9],
-                'published' => ['label' => 'Parution', 'min' => 6, 'grow' => null],
-                'retrieved' => ['label' => 'Récupération', 'min' => 8, 'grow' => null],
-                'reading' => ['label' => 'Lecture', 'min' => 9],
+                'published' => ['label' => __('Parution'), 'min' => 6, 'grow' => null],
+                'retrieved' => ['label' => __('Récupération'), 'min' => 8, 'grow' => null],
+                'reading' => ['label' => __('Lecture'), 'min' => 9],
             ]),
             ListLayout::make('sources', [
                 'name' => ['label' => __('ui.source'), 'min' => 16, 'grow' => 2],
-                'category' => ['label' => 'Catégorie', 'min' => 9],
-                'collected' => ['label' => 'Dernière collecte', 'min' => 9, 'grow' => null],
-            ]),
+                'category' => ['label' => __('Catégorie'), 'min' => 9],
+                'collected' => ['label' => __('Dernière collecte'), 'min' => 9, 'grow' => null],
+            ], actions: Gate::any(['avis.ecrire', 'avis.supprimer'])),
         ];
     }
 
-    public function render(CollectionRunner $runner, IssueGapFinder $gaps): View
+    public function render(CollectionRunner $runner, IssueGapFinder $gaps, CompanyDirectory $companies, NoticeRemover $remover): View
     {
         $runner->ensureSources();
+        $notices = Notice::query()->with(['sightings.source'])->latest('published_on')->latest('id')->paginate($this->perPageFor('avis_page'), pageName: 'avis_page');
 
         $numbers = Edition::query()
             ->whereHas('source', fn ($query) => $query->where('official', true))
@@ -156,7 +188,11 @@ class Board extends Component
 
         return view('livewire.notices.board', [
             'sources' => Source::query()->orderByDesc('official')->orderBy('name')->paginate($this->perPageFor('sources'), pageName: 'sources'),
-            'notices' => Notice::query()->with(['sightings.source'])->latest('published_on')->latest('id')->paginate($this->perPageFor('avis'), pageName: 'avis'),
+            'notices' => $notices,
+            'deletableNotices' => Gate::allows('avis.supprimer') ? $remover->deletableIds($notices->getCollection()) : [],
+            'decidedNotices' => Gate::allows('decision.valider')
+                ? Decision::query()->where('company_id', $companies->current()->id)->pluck('choice', 'notice_id')
+                : collect(),
             'editions' => Edition::query()->with('source')->orderByRaw('published_on is null')->orderByDesc('published_on')->orderByDesc('number')->paginate($this->perPageFor('editions'), pageName: 'editions'),
             'gaps' => $gaps->missing($numbers),
             'categories' => SourceCategory::cases(),

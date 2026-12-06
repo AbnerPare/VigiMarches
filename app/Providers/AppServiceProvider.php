@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\CurrentCompany;
@@ -25,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::register();
+
+        $this->app['router']->pushMiddlewareToGroup('web', SetLocale::class);
 
         foreach (Access::modules() as $module => $label) {
             foreach (Access::actions() as $action => $actionLabel) {

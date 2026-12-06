@@ -25,9 +25,30 @@
         </x-slot:filter>
         <div class="space-y-4">
         @foreach ($subscribers as $row)
-            <article class="rounded border border-zinc-200 bg-white px-4 py-3 text-sm" wire:key="subscriber-{{ $row->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $row->status === 'valide' ? 'valide' : 'attente' }}')">
-                <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $row->id }})">{{ $row->name }} — {{ $row->status === 'valide' ? 'Validé' : 'En attente' }}</button>
-                <p class="mt-1 text-zinc-600">{{ $row->alerts->count() }} alerte(s).</p>
+            <article class="flex items-start justify-between gap-3 rounded border border-zinc-200 bg-white px-4 py-3 text-sm" wire:key="subscriber-{{ $row->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $row->status === 'valide' ? 'valide' : 'attente' }}')">
+                <div class="min-w-0 flex-1">
+                    <button type="button" class="text-left font-medium hover:underline" wire:click="edit({{ $row->id }})">{{ $row->name }} — {{ $row->status === 'valide' ? 'Validé' : 'En attente' }}</button>
+                    <p class="mt-1 text-zinc-600">{{ $row->alerts->count() }} alerte(s).</p>
+                </div>
+                <x-ui.row-actions>
+                    @if ($row->status !== 'valide')
+                        @can('abonnes.valider')
+                            <x-ui.icon-button tooltip="{{ __('screens.validate_subscriber') }}" wire:click="validateSubscriber({{ $row->id }})" wire:loading.attr="disabled">
+                                <x-ui.icon name="check" />
+                            </x-ui.icon-button>
+                        @endcan
+                    @endif
+                    @can('abonnes.ecrire')
+                        <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $row->id }})">
+                            <x-ui.icon name="pencil" />
+                        </x-ui.icon-button>
+                    @endcan
+                    @can('abonnes.supprimer')
+                        <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $row->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $row->name]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                            <x-ui.icon name="trash" />
+                        </x-ui.icon-button>
+                    @endcan
+                </x-ui.row-actions>
             </article>
         @endforeach
         <x-ui.pagination :paginator="$subscribers" class="border-t-0 px-0" />

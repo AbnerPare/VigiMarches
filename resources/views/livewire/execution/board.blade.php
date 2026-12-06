@@ -15,7 +15,9 @@
     @if ($drawer)
         <x-ui.drawer :title="$editingId ? __('screens.edit') : __('screens.save_a_step')" :subtitle="$title" close="$wire.closeDrawer()" save="save" save-key="execution" :panels="1 + count($linked)">
             <x-slot:linked>
-                @if (in_array('outcome', $linked, true) && $linkedOutcome)
+                @if (in_array('outcome', $linked, true) && $linkedOutcome && auth()->user()->can('resultats.ecrire'))
+                    <livewire:drawers.outcome-panel :outcome-id="$linkedOutcome->id" close="$parent.closeLinked('outcome')" wire:key="execution-outcome-{{ $linkedOutcome->id }}" />
+                @elseif (in_array('outcome', $linked, true) && $linkedOutcome)
                     <x-ui.drawer-panel :title="__('screens.save_an_outcome')" :subtitle="$linkedOutcome->object" close="closeLinked('outcome')" :href="url('/resultats?resultat='.$linkedOutcome->id)">
                         <p class="text-sm">{{ $linkedOutcome->result ?: __('ui.not_written') }}</p>
                         <p class="mt-2 text-sm text-gray-500">{{ $linkedOutcome->winner_name ?: __('ui.not_written') }}</p>
@@ -75,9 +77,23 @@
         </x-slot:filter>
         <ul class="space-y-2 text-sm">
             @forelse ($events as $event)
-                <li class="rounded border border-zinc-200 bg-white px-4 py-3" wire:key="event-{{ $event->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $event->kind }}')">
-                    <button type="button" class="font-medium hover:underline" wire:click="edit({{ $event->id }})">{{ $event->title }}</button>
-                    <div class="mt-1 text-zinc-600">{{ $event->kind }} {{ $event->note }}</div>
+                <li class="flex items-start justify-between gap-3 rounded border border-zinc-200 bg-white px-4 py-3" wire:key="event-{{ $event->id }}" x-show="(!q || $el.innerText.toLowerCase().includes(q.toLowerCase())) && (!state || state === '{{ $event->kind }}')">
+                    <div class="min-w-0 flex-1">
+                        <button type="button" class="font-medium hover:underline" wire:click="edit({{ $event->id }})">{{ $event->title }}</button>
+                        <div class="mt-1 text-zinc-600">{{ $event->kind }} {{ $event->note }}</div>
+                    </div>
+                    <x-ui.row-actions>
+                        @can('execution.ecrire')
+                            <x-ui.icon-button tooltip="{{ __('screens.edit') }}" wire:click="edit({{ $event->id }})">
+                                <x-ui.icon name="pencil" />
+                            </x-ui.icon-button>
+                        @endcan
+                        @can('execution.supprimer')
+                            <x-ui.icon-button tone="danger" tooltip="{{ __('confirm.delete') }}" wire:click="delete({{ $event->id }})" data-vm-confirm="{{ __('confirm.delete_named', ['name' => $event->title]) }}" data-vm-confirm-title="{{ __('confirm.title') }}">
+                                <x-ui.icon name="trash" />
+                            </x-ui.icon-button>
+                        @endcan
+                    </x-ui.row-actions>
                 </li>
             @empty
                 <li class="text-zinc-600">Aucune étape.</li>
