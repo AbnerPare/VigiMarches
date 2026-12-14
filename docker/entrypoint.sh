@@ -17,6 +17,17 @@ if [ -z "${APP_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
 fi
 
 if [ "${1:-}" = "supervisord" ]; then
+    if [ -z "${APP_KEY:-}" ]; then
+        echo "APP_KEY est vide. Dans Environment, collez le résultat de : php artisan key:generate --show" >&2
+        exit 1
+    fi
+
+    if [ -z "${DB_URL:-}" ] && [ -z "${DB_HOST:-}" ]; then
+        echo "DB_URL est vide. Collez l'URL interne PostgreSQL (postgresql://...) dans Environment." >&2
+        exit 1
+    fi
+
+    php artisan migrate --force
     php artisan storage:link --force
     php artisan optimize
 fi
