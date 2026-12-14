@@ -15,7 +15,7 @@
             <x-locale-switcher />
         </div>
         <div class="flex min-h-screen flex-col items-center justify-center px-4 py-10">
-            <a href="{{ route('login') }}" class="mb-6 flex items-center gap-3">
+            <a href="{{ route('home') }}" class="mb-6 flex items-center gap-3">
                 <img src="{{ asset('icons/icon.svg') }}" alt="" class="h-10 w-10 rounded-lg">
                 <span class="text-xl font-bold">VigiMarchés</span>
             </a>
