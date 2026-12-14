@@ -82,6 +82,15 @@ RUN rm -f bootstrap/cache/packages.php bootstrap/cache/services.php \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends $PHPIZE_DEPS \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
+
+ENV REDIS_CLIENT=predis
+
 EXPOSE 8080
 
 ENTRYPOINT ["entrypoint"]

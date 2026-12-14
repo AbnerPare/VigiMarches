@@ -22,6 +22,6 @@ if [ "${1:-}" = "supervisord" ]; then
 fi
 
 chown -R www-data:www-data storage bootstrap/cache
-chmod -R ug+rwX storage bootstrap/cache
+chmod -R a+rwX storage bootstrap/cache
 
 exec "$@"
