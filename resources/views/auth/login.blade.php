@@ -29,8 +29,4 @@
             </x-ui.icon-button>
         </div>
     </form>
-    <p class="mt-6 text-sm text-zinc-600">
-        {{ __('Pas encore de compte ?') }}
-        <a class="font-medium text-[#143028] underline" href="{{ route('register') }}">{{ __('Créer un accès lecteur') }}</a>
-    </p>
 </x-guest-layout>
