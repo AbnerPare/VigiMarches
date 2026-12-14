@@ -41,6 +41,10 @@ services:
         value: "false"
       - key: APP_KEY
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: APP_URL
         fromService:
           name: vigimarches

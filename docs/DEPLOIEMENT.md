@@ -26,11 +26,7 @@ php artisan key:generate --show
 
 3. Dans le tableau de bord Render : **New → Blueprint**, choisissez le dépôt. Collez la clé quand Render demande `APP_KEY`.
 4. Le premier déploiement lance `php artisan migrate --force`, qui active `pgvector` si l’extension est disponible.
-5. Créez l’administrateur depuis le shell du service (pas avec `db:seed`) :
-
-```bash
-php artisan tinker --execute="App\Models\User::query()->create(['name' => 'Administrateur', 'email' => 'admin@example.bf', 'password' => 'MOT-DE-PASSE', 'group_id' => App\Models\UserGroup::idFor('administrateur'), 'email_verified_at' => now()]);"
-```
+5. Créez l’administrateur sans le shell : dans **Environment**, ajoutez `ADMIN_EMAIL` et `ADMIN_PASSWORD`, puis enregistrez. Au démarrage, le compte est créé s’il n’existe pas. Ne lancez pas `db:seed`.
 
 `APP_URL` reprend l’adresse `onrender.com`. Après un domaine personnalisé, remplacez `APP_URL` par `https://ce-domaine`. Le courrier part dans les journaux (`MAIL_MAILER=log`) tant que le SMTP n’est pas renseigné dans l’onglet Environment. Ajoutez au même endroit les clés déjà décrites plus bas (`OPENAI_*`, `AWS_*`, `SMS_*`) : ne les mettez pas dans `render.yaml`.
 

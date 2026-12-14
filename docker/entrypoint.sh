@@ -28,6 +28,7 @@ if [ "${1:-}" = "supervisord" ]; then
     fi
 
     php artisan migrate --force
+    php artisan vigimarches:admin
     php artisan storage:link --force
     php artisan optimize
 fi
