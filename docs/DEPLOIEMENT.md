@@ -1,6 +1,44 @@
 # Déploiement en production
 
-Ce guide décrit un serveur Linux (Ubuntu 24.04 LTS ou Debian 12) avec nginx, PHP-FPM 8.4, PostgreSQL 16 avec pgvector et Redis 7. Les chemins utilisés sont `/var/www/vigimarches` pour l’application et `www-data` pour l’utilisateur web : adaptez-les à votre serveur.
+Deux chemins : [Render](#render) (fichier `render.yaml` à la racine), ou un serveur Linux que vous administrez (la suite de ce guide).
+
+## Render
+
+Le blueprint crée, dans la région Francfort :
+
+| Ressource | Rôle | Taille |
+| --- | --- | --- |
+| Service web Docker | nginx, PHP 8.4, Horizon, planificateur | 1 CPU, 2 Go |
+| Disque persistant | documents dans `storage/` | 10 Go |
+| PostgreSQL 16 | base, extension `vector` créée par les migrations | 0,5 CPU, 1 Go |
+| Key Value | Redis pour le cache et Horizon | 256 Mo |
+
+Les pièces (réponses, revues, logos) sont écrites sur le disque local, et un disque Render n’est visible que par un seul service. Le conteneur fait donc tourner le site, Horizon et `schedule:work` ensemble. Chaque mise à jour coupe le service quelques secondes, le temps de rattacher le disque. Ne passez pas le service à plusieurs instances.
+
+L’image installe Tesseract (français), OCRmyPDF et LibreOffice Writer. Les plans gratuits ne conviennent pas : pas de disque persistant, et pas de commande de pré-déploiement pour les migrations.
+
+1. Poussez la branche sur le dépôt que Render peut lire.
+2. Générez une clé, sans l’écrire dans `.env` :
+
+```bash
+php artisan key:generate --show
+```
+
+3. Dans le tableau de bord Render : **New → Blueprint**, choisissez le dépôt. Collez la clé quand Render demande `APP_KEY`.
+4. Le premier déploiement lance `php artisan migrate --force`, qui active `pgvector` si l’extension est disponible.
+5. Créez l’administrateur depuis le shell du service (pas avec `db:seed`) :
+
+```bash
+php artisan tinker --execute="App\Models\User::query()->create(['name' => 'Administrateur', 'email' => 'admin@example.bf', 'password' => 'MOT-DE-PASSE', 'group_id' => App\Models\UserGroup::idFor('administrateur'), 'email_verified_at' => now()]);"
+```
+
+`APP_URL` reprend l’adresse `onrender.com`. Après un domaine personnalisé, remplacez `APP_URL` par `https://ce-domaine`. Le courrier part dans les journaux (`MAIL_MAILER=log`) tant que le SMTP n’est pas renseigné dans l’onglet Environment. Ajoutez au même endroit les clés déjà décrites plus bas (`OPENAI_*`, `AWS_*`, `SMS_*`) : ne les mettez pas dans `render.yaml`.
+
+Postgres et Redis n’acceptent que le réseau privé de Render. Pour un `psql` depuis votre machine, ouvrez temporairement la liste d’adresses dans le tableau de bord.
+
+## Serveur Linux
+
+Ce qui suit décrit un serveur Ubuntu 24.04 LTS ou Debian 12 avec nginx, PHP-FPM 8.4, PostgreSQL 16 avec pgvector et Redis 7. Les chemins utilisés sont `/var/www/vigimarches` pour l’application et `www-data` pour l’utilisateur web : adaptez-les à votre serveur.
 
 ## 1. Paquets du serveur
 

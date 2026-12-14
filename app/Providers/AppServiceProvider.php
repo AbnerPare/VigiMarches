@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\CurrentCompany;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Pgvector\Laravel\Schema;
 
@@ -25,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         Schema::register();
 
         $this->app['router']->pushMiddlewareToGroup('web', SetLocale::class);
