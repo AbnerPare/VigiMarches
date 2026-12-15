@@ -14,6 +14,13 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertRedirect(route('login'));
+        $response->assertOk();
+        $response->assertSee('La veille des marchés publics, lue sur les sources officielles.');
+        $response->assertSee(route('login'), false);
+        $response->assertSee('id="locale"', false);
+        $response->assertSee('>FR</option>', false);
+        $response->assertSee('>EN</option>', false);
+        $response->assertSee('Envoyer le message');
+        $response->assertDontSee('Créer un accès');
     }
 }

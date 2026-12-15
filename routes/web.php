@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\CompanyLogoController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\QualificationController;
 use App\Http\Controllers\RelaisController;
 use App\Http\Controllers\RevueController;
@@ -14,8 +16,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/langue/{locale}', LocaleController::class)->middleware('throttle:20,1')->name('locale.switch');
 
+Route::get('/', PublicHomeController::class)->name('home');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+Route::view('/mentions-legales', 'public.legal')->name('public.legal');
+Route::view('/confidentialite', 'public.privacy')->name('public.privacy');
+Route::view('/conditions', 'public.terms')->name('public.terms');
+Route::view('/accessibilite', 'public.accessibility')->name('public.accessibility');
+Route::view('/cookies', 'public.cookies')->name('public.cookies');
+
 Route::middleware('auth')->group(function () {
-    Route::view('/', 'welcome')->name('home');
 
     Route::view('/entreprises', 'companies.index')->middleware('can:entreprises.lire')->name('companies');
     Route::get('/entreprises/{company}/logo', CompanyLogoController::class)->name('companies.logo');

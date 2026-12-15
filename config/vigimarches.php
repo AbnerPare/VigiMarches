@@ -16,6 +16,18 @@ return [
         'en' => 'English',
     ],
 
+    /*
+    | Public contact form destination and map shown on the landing page.
+    */
+    'contact' => [
+        'to' => env('CONTACT_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+        'map' => [
+            'lat' => (float) env('CONTACT_MAP_LAT', 12.3714),
+            'lng' => (float) env('CONTACT_MAP_LNG', -1.5197),
+            'label' => env('CONTACT_MAP_LABEL', 'Ouagadougou'),
+        ],
+    ],
+
     'revue' => [
         'starts_at' => '03:30',
         'due_at' => '05:00',

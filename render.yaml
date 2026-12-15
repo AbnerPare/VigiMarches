@@ -1,0 +1,97 @@
+# VigiMarchés on Render.
+# Documents stay on the local disk, so nginx, Horizon and the scheduler share
+# one container: a Render disk can be mounted by a single service only.
+
+databases:
+  - name: vigimarches-db
+    region: frankfurt
+    plan: 0.5c-1g
+    postgresMajorVersion: "16"
+    databaseName: vigimarches
+    user: vigimarches
+    ipAllowList: []
+
+services:
+  - type: keyvalue
+    name: vigimarches-redis
+    region: frankfurt
+    plan: 256mb
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+  - type: web
+    name: vigimarches
+    runtime: docker
+    region: frankfurt
+    plan: 1c-2g
+    healthCheckPath: /up
+    preDeployCommand: php artisan migrate --force
+    maxShutdownDelaySeconds: 120
+    autoDeployTrigger: commit
+    disk:
+      name: vigimarches-storage
+      mountPath: /var/www/html/storage
+      sizeGB: 10
+    envVars:
+      - key: APP_NAME
+        value: "VigiMarchés"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: APP_URL
+        fromService:
+          name: vigimarches
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: APP_LOCALE
+        value: fr
+      - key: APP_FALLBACK_LOCALE
+        value: fr
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: vigimarches-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: QUEUE_CONNECTION
+        value: redis
+      - key: CACHE_STORE
+        value: redis
+      - key: REDIS_CLIENT
+        value: predis
+      - key: REDIS_URL
+        fromService:
+          name: vigimarches-redis
+          type: keyvalue
+          property: connectionString
+      - key: REDIS_DB
+        value: "0"
+      - key: REDIS_CACHE_DB
+        value: "0"
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: HORIZON_MAX_PROCESSES
+        value: "3"
+      - key: OCR_LANGUAGE
+        value: fra
+      - key: PORT
+        value: "8080"

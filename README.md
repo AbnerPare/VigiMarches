@@ -17,7 +17,7 @@ Veille et suivi des marchés publics du Burkina Faso pour Filinfo : collecte des
 ## Documentation
 
 - [Installation locale (DDEV)](docs/INSTALLATION.md) : première installation, mise à jour après un `git pull`, tests.
-- [Déploiement en production](docs/DEPLOIEMENT.md) : serveur, variables d’environnement, tâches planifiées, files d’attente, mise à jour et retour arrière.
+- [Déploiement en production](docs/DEPLOIEMENT.md) : Render, ou serveur Linux, variables d’environnement, tâches planifiées, files d’attente, mise à jour et retour arrière.
 
 ## Démarrage rapide
 
