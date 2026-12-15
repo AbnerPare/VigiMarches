@@ -18,7 +18,14 @@
                         <img src="{{ asset('icons/icon.svg') }}" alt="">
                         VigiMarchés
                     </a>
-                    <button class="vm-menu" type="button" aria-expanded="false" aria-controls="site-nav">{{ __('Menu') }}</button>
+                    <button
+                        class="vm-menu"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="site-nav"
+                        data-open-label="{{ __('Menu') }}"
+                        data-close-label="{{ __('Fermer') }}"
+                    >{{ __('Menu') }}</button>
                     <nav id="site-nav" class="vm-nav" aria-label="{{ __('ui.navigation') }}" @if (request()->routeIs('home')) data-home @endif>
                         <a href="{{ route('home') }}" data-section="accueil" @if (request()->routeIs('home')) aria-current="location" @endif>{{ __('nav.home') }}</a>
                         <a href="{{ route('home') }}#produit" data-section="produit">{{ __('Produit') }}</a>
@@ -31,7 +38,7 @@
                             <label class="vm-sr" for="locale">{{ __('ui.change_language') }}</label>
                             <select id="locale" class="vm-lang-select">
                                 @foreach (\App\Http\Middleware\SetLocale::available() as $code => $label)
-                                    <option value="{{ route('locale.switch', $code) }}" @selected(app()->getLocale() === $code) lang="{{ $code }}">{{ $label }}</option>
+                                    <option value="{{ route('locale.switch', $code) }}" @selected(app()->getLocale() === $code) lang="{{ $code }}">{{ strtoupper($code) }}</option>
                                 @endforeach
                             </select>
                         </form>
@@ -84,93 +91,6 @@
                 </div>
             </footer>
         </div>
-        <script>
-            (function () {
-                var root = document.getElementById('site-public');
-                var button = root.querySelector('.vm-menu');
-                var openLabel = @json(__('Menu'));
-                var closeLabel = @json(__('Fermer'));
-                button.addEventListener('click', function () {
-                    var open = root.classList.toggle('is-open');
-                    button.setAttribute('aria-expanded', open ? 'true' : 'false');
-                    button.textContent = open ? closeLabel : openLabel;
-                });
-
-                var locale = document.getElementById('locale');
-                locale.addEventListener('change', function () {
-                    locale.form.action = locale.value;
-                    locale.form.submit();
-                });
-
-                var nav = document.getElementById('site-nav');
-                if (!nav.hasAttribute('data-home')) {
-                    return;
-                }
-
-                var links = nav.querySelectorAll('[data-section]');
-                var sections = ['produit', 'sources', 'contact'];
-
-                function setCurrent(id) {
-                    links.forEach(function (link) {
-                        if (link.getAttribute('data-section') === id) {
-                            link.setAttribute('aria-current', 'location');
-                        } else {
-                            link.removeAttribute('aria-current');
-                        }
-                    });
-                }
-
-                function sync() {
-                    var offset = root.querySelector('.vm-bar').offsetHeight + 12;
-                    var id = 'accueil';
-                    sections.forEach(function (sectionId) {
-                        var section = document.getElementById(sectionId);
-                        if (section && section.getBoundingClientRect().top <= offset) {
-                            id = sectionId;
-                        }
-                    });
-                    setCurrent(id);
-                }
-
-                links.forEach(function (link) {
-                    link.addEventListener('click', function () {
-                        setCurrent(link.getAttribute('data-section'));
-                    });
-                });
-                window.addEventListener('hashchange', sync);
-                window.addEventListener('scroll', sync, { passive: true });
-                sync();
-            })();
-
-            (function () {
-                var nodes = document.querySelectorAll('.site-public .vm-reveal');
-                if (!nodes.length) {
-                    return;
-                }
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                    nodes.forEach(function (node) {
-                        node.classList.add('is-in');
-                    });
-                    return;
-                }
-                if (!('IntersectionObserver' in window)) {
-                    nodes.forEach(function (node) {
-                        node.classList.add('is-in');
-                    });
-                    return;
-                }
-                var observer = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (entry) {
-                        if (entry.isIntersecting) {
-                            entry.target.classList.add('is-in');
-                            observer.unobserve(entry.target);
-                        }
-                    });
-                }, { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
-                nodes.forEach(function (node) {
-                    observer.observe(node);
-                });
-            })();
-        </script>
+        <script src="{{ asset('js/site-public.js') }}?v=1" defer></script>
     </body>
 </html>

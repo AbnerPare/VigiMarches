@@ -18,7 +18,8 @@ class ExampleTest extends TestCase
         $response->assertSee('La veille des marchés publics, lue sur les sources officielles.');
         $response->assertSee(route('login'), false);
         $response->assertSee('id="locale"', false);
-        $response->assertSee('Français', false);
+        $response->assertSee('>FR</option>', false);
+        $response->assertSee('>EN</option>', false);
         $response->assertSee('Envoyer le message');
         $response->assertDontSee('Créer un accès');
     }
