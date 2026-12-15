@@ -19,21 +19,22 @@
                         VigiMarchés
                     </a>
                     <button class="vm-menu" type="button" aria-expanded="false" aria-controls="site-nav">{{ __('Menu') }}</button>
-                    <nav id="site-nav" class="vm-nav" aria-label="{{ __('ui.navigation') }}">
-                        <a href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif>{{ __('nav.home') }}</a>
-                        <a href="{{ route('home') }}#produit">{{ __('Produit') }}</a>
-                        <a href="{{ route('home') }}#sources">{{ __('Sources') }}</a>
-                        <a href="{{ route('home') }}#contact">{{ __('Contact') }}</a>
+                    <nav id="site-nav" class="vm-nav" aria-label="{{ __('ui.navigation') }}" @if (request()->routeIs('home')) data-home @endif>
+                        <a href="{{ route('home') }}" data-section="accueil" @if (request()->routeIs('home')) aria-current="location" @endif>{{ __('nav.home') }}</a>
+                        <a href="{{ route('home') }}#produit" data-section="produit">{{ __('Produit') }}</a>
+                        <a href="{{ route('home') }}#sources" data-section="sources">{{ __('Sources') }}</a>
+                        <a href="{{ route('home') }}#contact" data-section="contact">{{ __('Contact') }}</a>
                     </nav>
                     <div class="vm-actions">
-                        <div class="vm-lang" role="group" aria-label="{{ __('ui.language') }}">
-                            @foreach (\App\Http\Middleware\SetLocale::available() as $code => $label)
-                                <form method="POST" action="{{ route('locale.switch', $code) }}">
-                                    @csrf
-                                    <button type="submit" aria-pressed="{{ app()->getLocale() === $code ? 'true' : 'false' }}" lang="{{ $code }}">{{ strtoupper($code) }}</button>
-                                </form>
-                            @endforeach
-                        </div>
+                        <form class="vm-lang" method="POST" action="{{ route('locale.switch', app()->getLocale()) }}">
+                            @csrf
+                            <label class="vm-sr" for="locale">{{ __('ui.change_language') }}</label>
+                            <select id="locale" class="vm-lang-select">
+                                @foreach (\App\Http\Middleware\SetLocale::available() as $code => $label)
+                                    <option value="{{ route('locale.switch', $code) }}" @selected(app()->getLocale() === $code) lang="{{ $code }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </form>
                         <a class="vm-solid" href="{{ route('login') }}">{{ __('Connexion') }}</a>
                     </div>
                 </div>
@@ -94,6 +95,51 @@
                     button.setAttribute('aria-expanded', open ? 'true' : 'false');
                     button.textContent = open ? closeLabel : openLabel;
                 });
+
+                var locale = document.getElementById('locale');
+                locale.addEventListener('change', function () {
+                    locale.form.action = locale.value;
+                    locale.form.submit();
+                });
+
+                var nav = document.getElementById('site-nav');
+                if (!nav.hasAttribute('data-home')) {
+                    return;
+                }
+
+                var links = nav.querySelectorAll('[data-section]');
+                var sections = ['produit', 'sources', 'contact'];
+
+                function setCurrent(id) {
+                    links.forEach(function (link) {
+                        if (link.getAttribute('data-section') === id) {
+                            link.setAttribute('aria-current', 'location');
+                        } else {
+                            link.removeAttribute('aria-current');
+                        }
+                    });
+                }
+
+                function sync() {
+                    var offset = root.querySelector('.vm-bar').offsetHeight + 12;
+                    var id = 'accueil';
+                    sections.forEach(function (sectionId) {
+                        var section = document.getElementById(sectionId);
+                        if (section && section.getBoundingClientRect().top <= offset) {
+                            id = sectionId;
+                        }
+                    });
+                    setCurrent(id);
+                }
+
+                links.forEach(function (link) {
+                    link.addEventListener('click', function () {
+                        setCurrent(link.getAttribute('data-section'));
+                    });
+                });
+                window.addEventListener('hashchange', sync);
+                window.addEventListener('scroll', sync, { passive: true });
+                sync();
             })();
         </script>
     </body>
