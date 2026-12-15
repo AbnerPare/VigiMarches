@@ -506,52 +506,106 @@
 .site-public .vm-foot {
     background: var(--forest-deep);
     color: var(--cream);
-    padding: 40px 0 22px;
+    padding: 48px 0 24px;
 }
 
-.site-public .vm-foot-grid {
+.site-public .vm-foot-top {
     display: grid;
-    grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr);
+    gap: 40px 56px;
+    align-items: start;
+}
+
+.site-public .vm-foot-brand {
+    display: grid;
+    gap: 14px;
+    max-width: 28rem;
+}
+
+.site-public .vm-foot-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.15rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+.site-public .vm-foot-logo img {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+}
+
+.site-public .vm-foot-brand p {
+    margin: 0;
+    color: #d7e3dc;
+    max-width: 28ch;
+}
+
+.site-public .vm-foot-cta {
+    justify-self: start;
+    border: 1px solid rgb(244 241 234 / 0.35);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-weight: 600;
+    color: var(--cream);
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease;
+}
+
+.site-public .vm-foot-cta:hover {
+    background: rgb(244 241 234 / 0.1);
+    border-color: rgb(244 241 234 / 0.55);
+}
+
+.site-public .vm-foot-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 40px;
 }
 
 .site-public .vm-foot h2 {
-    font-size: 1rem;
-    margin: 0 0 10px;
-}
-
-.site-public .vm-foot p,
-.site-public .vm-foot li {
-    color: #d7e3dc;
+    margin: 0 0 14px;
+    font-size: 0.8rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b7c7be;
 }
 
 .site-public .vm-foot ul {
     list-style: none;
     margin: 0;
     padding: 0;
-}
-
-.site-public .vm-foot li + li {
-    margin-top: 6px;
+    display: grid;
+    gap: 10px;
 }
 
 .site-public .vm-foot a {
     color: #d7e3dc;
 }
 
-.site-public .vm-foot a:hover {
+.site-public .vm-foot-nav a:hover {
     color: var(--cream);
 }
 
 .site-public .vm-legal {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    margin-top: 28px;
-    padding-top: 16px;
-    border-top: 1px solid rgb(244 241 234 / 0.2);
-    color: #d7e3dc;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid rgb(244 241 234 / 0.16);
+    color: #b7c7be;
     font-size: 0.85rem;
+}
+
+.site-public .vm-legal p {
+    margin: 0;
 }
 
 .site-public :focus-visible {
@@ -603,7 +657,8 @@
     .site-public .vm-steps,
     .site-public .vm-contact,
     .site-public .vm-form-grid,
-    .site-public .vm-foot-grid {
+    .site-public .vm-foot-top,
+    .site-public .vm-foot-nav {
         grid-template-columns: 1fr;
     }
 

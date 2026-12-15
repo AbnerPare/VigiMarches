@@ -46,40 +46,40 @@
 
             <footer class="vm-foot">
                 <div class="vm-wrap">
-                    <div class="vm-foot-grid">
-                        <div>
-                            <div class="vm-brand">VigiMarchés</div>
+                    <div class="vm-foot-top">
+                        <div class="vm-foot-brand">
+                            <a class="vm-foot-logo" href="{{ route('home') }}">
+                                <img src="{{ asset('icons/icon.svg') }}" alt="">
+                                <span>VigiMarchés</span>
+                            </a>
                             <p>{{ __('Veille, réponse et suivi des marchés publics.') }}</p>
+                            <a class="vm-foot-cta" href="{{ route('login') }}">{{ __('Connexion') }}</a>
                         </div>
-                        <div>
-                            <h2>{{ __('Produit') }}</h2>
-                            <ul>
-                                <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
-                                <li><a href="{{ route('home') }}#produit">{{ __('Produit') }}</a></li>
-                                <li><a href="{{ route('home') }}#sources">{{ __('Sources') }}</a></li>
-                                <li><a href="{{ route('home') }}#contact">{{ __('Contact') }}</a></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h2>{{ __('Compte') }}</h2>
-                            <ul>
-                                <li><a href="{{ route('login') }}">{{ __('Connexion') }}</a></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h2>{{ __('Obligations') }}</h2>
-                            <ul>
-                                <li><a href="{{ route('public.legal') }}">{{ __('Mentions légales') }}</a></li>
-                                <li><a href="{{ route('public.privacy') }}">{{ __('Confidentialité') }}</a></li>
-                                <li><a href="{{ route('public.terms') }}">{{ __('Conditions d’utilisation') }}</a></li>
-                                <li><a href="{{ route('public.accessibility') }}">{{ __('Accessibilité') }}</a></li>
-                                <li><a href="{{ route('public.cookies') }}">{{ __('Cookies') }}</a></li>
-                            </ul>
-                        </div>
+                        <nav class="vm-foot-nav" aria-label="{{ __('ui.navigation') }}">
+                            <div>
+                                <h2>{{ __('Produit') }}</h2>
+                                <ul>
+                                    <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
+                                    <li><a href="{{ route('home') }}#produit">{{ __('Produit') }}</a></li>
+                                    <li><a href="{{ route('home') }}#sources">{{ __('Sources') }}</a></li>
+                                    <li><a href="{{ route('home') }}#contact">{{ __('Contact') }}</a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h2>{{ __('Obligations') }}</h2>
+                                <ul>
+                                    <li><a href="{{ route('public.legal') }}">{{ __('Mentions légales') }}</a></li>
+                                    <li><a href="{{ route('public.privacy') }}">{{ __('Confidentialité') }}</a></li>
+                                    <li><a href="{{ route('public.terms') }}">{{ __('Conditions d’utilisation') }}</a></li>
+                                    <li><a href="{{ route('public.accessibility') }}">{{ __('Accessibilité') }}</a></li>
+                                    <li><a href="{{ route('public.cookies') }}">{{ __('Cookies') }}</a></li>
+                                </ul>
+                            </div>
+                        </nav>
                     </div>
                     <div class="vm-legal">
-                        <span>VigiMarchés</span>
-                        <span>{{ now()->year }}</span>
+                        <p>© {{ now()->year }} VigiMarchés</p>
+                        <p>{{ __('L’édition du ministère fait foi.') }}</p>
                     </div>
                 </div>
             </footer>
