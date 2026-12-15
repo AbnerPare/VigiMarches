@@ -27,7 +27,7 @@
                         data-close-label="{{ __('Fermer') }}"
                     >{{ __('Menu') }}</button>
                     <nav id="site-nav" class="vm-nav" aria-label="{{ __('ui.navigation') }}" @if (request()->routeIs('home')) data-home @endif>
-                        <a href="{{ route('home') }}" data-section="accueil" @if (request()->routeIs('home')) aria-current="location" @endif>{{ __('nav.home') }}</a>
+                        <a href="{{ route('home') }}#accueil" data-section="accueil">{{ __('nav.home') }}</a>
                         <a href="{{ route('home') }}#produit" data-section="produit">{{ __('Produit') }}</a>
                         <a href="{{ route('home') }}#sources" data-section="sources">{{ __('Sources') }}</a>
                         <a href="{{ route('home') }}#contact" data-section="contact">{{ __('Contact') }}</a>
@@ -66,7 +66,7 @@
                             <div>
                                 <h2>{{ __('Produit') }}</h2>
                                 <ul>
-                                    <li><a href="{{ route('home') }}">{{ __('nav.home') }}</a></li>
+                                    <li><a href="{{ route('home') }}#accueil">{{ __('nav.home') }}</a></li>
                                     <li><a href="{{ route('home') }}#produit">{{ __('Produit') }}</a></li>
                                     <li><a href="{{ route('home') }}#sources">{{ __('Sources') }}</a></li>
                                     <li><a href="{{ route('home') }}#contact">{{ __('Contact') }}</a></li>
@@ -91,6 +91,6 @@
                 </div>
             </footer>
         </div>
-        <script src="{{ asset('js/site-public.js') }}?v=1" defer></script>
+        <script src="{{ asset('js/site-public.js') }}?v=2" defer></script>
     </body>
 </html>

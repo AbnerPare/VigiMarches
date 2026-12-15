@@ -89,8 +89,8 @@
 }
 
 .site-public .vm-nav a {
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
     transition:
         background-color 180ms ease,
         color 180ms ease,
@@ -102,7 +102,8 @@
 }
 
 .site-public .vm-nav a[aria-current='location'] {
-    background: var(--sand);
+    background: var(--forest);
+    color: var(--cream);
     font-weight: 650;
 }
 
@@ -137,6 +138,7 @@
     cursor: pointer;
 }
 
+.site-public #accueil,
 .site-public #produit,
 .site-public #sources,
 .site-public #contact {
@@ -303,13 +305,20 @@
 }
 
 .site-public .vm-section {
-    padding: 64px 0;
+    padding: 72px 0;
+}
+
+.site-public .vm-section-head {
+    max-width: 40rem;
 }
 
 .site-public .vm-kicker {
     margin: 0 0 8px;
-    color: var(--muted);
-    font-size: 0.92rem;
+    color: var(--forest);
+    font-size: 0.8rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .site-public h2 {
@@ -319,19 +328,40 @@
     font-weight: 650;
 }
 
+.site-public .vm-produit {
+    background: var(--surface);
+}
+
 .site-public .vm-steps {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 28px;
+    gap: 16px;
+    margin-top: 32px;
+}
+
+.site-public .vm-steps::before {
+    content: '';
+    position: absolute;
+    top: 42px;
+    left: 8%;
+    right: 8%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line), transparent);
+    pointer-events: none;
 }
 
 .site-public .vm-step {
-    background: var(--surface);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 18px;
-    min-height: 190px;
+    border-radius: 20px;
+    padding: 20px;
+    min-height: 220px;
     transition:
         transform 220ms ease,
         border-color 220ms ease,
@@ -339,22 +369,43 @@
 }
 
 .site-public .vm-step:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--forest) 35%, var(--line));
-    box-shadow: 0 16px 28px rgb(20 48 40 / 0.08);
+    transform: translateY(-6px);
+    border-color: color-mix(in srgb, var(--forest) 40%, var(--line));
+    box-shadow: 0 18px 36px rgb(20 48 40 / 0.1);
+}
+
+.site-public .vm-step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.site-public .vm-step-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--forest);
+    color: var(--cream);
+}
+
+.site-public .vm-step-icon svg {
+    width: 22px;
+    height: 22px;
 }
 
 .site-public .vm-step b {
-    display: block;
-    margin-bottom: 28px;
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 650;
     font-size: 0.85rem;
+    letter-spacing: 0.04em;
 }
 
 .site-public .vm-step h3 {
-    margin: 0 0 8px;
-    font-size: 1.15rem;
+    margin: 8px 0 0;
+    font-size: 1.2rem;
 }
 
 .site-public .vm-step p,
@@ -377,35 +428,58 @@
 
 .site-public .vm-sources {
     background:
-        linear-gradient(180deg, color-mix(in srgb, var(--sand) 80%, transparent), var(--sand));
+        radial-gradient(800px 280px at 0% 0%, rgb(31 61 52 / 0.06), transparent 60%),
+        var(--sand);
 }
 
-.site-public .vm-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 22px;
+.site-public .vm-source-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 32px 0 0;
     padding: 0;
     list-style: none;
 }
 
-.site-public .vm-chips li {
+.site-public .vm-source-card {
+    display: grid;
+    gap: 10px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 8px 12px;
+    border-radius: 16px;
+    padding: 16px;
     transition:
         transform 180ms ease,
-        border-color 180ms ease;
+        border-color 180ms ease,
+        box-shadow 180ms ease;
 }
 
-.site-public .vm-chips li:hover {
-    transform: translateY(-2px);
+.site-public .vm-source-card:hover {
+    transform: translateY(-3px);
     border-color: color-mix(in srgb, var(--forest) 40%, var(--line));
+    box-shadow: 0 14px 28px rgb(20 48 40 / 0.08);
+}
+
+.site-public .vm-source-kind {
+    justify-self: start;
+    border-radius: 999px;
+    background: var(--sand);
+    color: var(--forest);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+}
+
+.site-public .vm-source-card strong {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
 }
 
 .site-public .vm-note {
-    margin-top: 18px;
+    margin-top: 20px;
+    max-width: 44rem;
 }
 
 .site-public .vm-contact {
@@ -676,11 +750,26 @@
     }
 
     .site-public .vm-hero-grid,
-    .site-public .vm-steps,
     .site-public .vm-contact,
     .site-public .vm-form-grid,
     .site-public .vm-foot-top,
     .site-public .vm-foot-nav {
+        grid-template-columns: 1fr;
+    }
+
+    .site-public .vm-steps,
+    .site-public .vm-source-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .site-public .vm-steps::before {
+        display: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .site-public .vm-steps,
+    .site-public .vm-source-grid {
         grid-template-columns: 1fr;
     }
 
@@ -704,7 +793,7 @@
     .site-public .vm-solid,
     .site-public .vm-ghost,
     .site-public .vm-step,
-    .site-public .vm-chips li,
+    .site-public .vm-source-card,
     .site-public .vm-bar {
         transition: none;
         transform: none;

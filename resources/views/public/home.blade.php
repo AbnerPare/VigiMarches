@@ -13,12 +13,50 @@
     $marker = number_format($lat, 5, '.', '').'%2C'.number_format($lng, 5, '.', '');
     $mapEmbed = 'https://www.openstreetmap.org/export/embed.html?bbox='.$bbox.'&layer=mapnik&marker='.$marker;
     $mapLink = 'https://www.openstreetmap.org/?mlat='.number_format($lat, 5, '.', '').'&mlon='.number_format($lng, 5, '.', '').'#map=14/'.number_format($lat, 5, '.', '').'/'.number_format($lng, 5, '.', '');
+
+    $steps = [
+        [
+            'num' => '01',
+            'title' => __('nav.groups.veille'),
+            'text' => __('Les annonces publiques arrivent dans une seule liste.'),
+            'icon' => 'eye',
+        ],
+        [
+            'num' => '02',
+            'title' => __('nav.revue'),
+            'text' => __('L’édition du ministère est relue avant la revue de 5 h.'),
+            'icon' => 'book',
+        ],
+        [
+            'num' => '03',
+            'title' => __('nav.groups.reponse'),
+            'text' => __('La décision, le coffre et le dossier restent attachés à l’avis.'),
+            'icon' => 'folder',
+        ],
+        [
+            'num' => '04',
+            'title' => __('nav.groups.suivi'),
+            'text' => __('Le résultat et l’exécution restent visibles après la remise.'),
+            'icon' => 'chart',
+        ],
+    ];
+
+    $sources = [
+        ['name' => 'SECOP', 'kind' => __('National')],
+        ['name' => 'DGCMEF', 'kind' => __('National')],
+        ['name' => 'ARCOP', 'kind' => __('National')],
+        ['name' => 'FASO Marchés', 'kind' => __('National')],
+        ['name' => 'UNGM', 'kind' => __('International')],
+        ['name' => __('Banque mondiale'), 'kind' => __('International')],
+        ['name' => 'BAD', 'kind' => __('International')],
+        ['name' => __('Union européenne'), 'kind' => __('International')],
+    ];
 @endphp
 
 @extends('public.layout')
 
 @section('content')
-    <section class="vm-hero" aria-labelledby="site-title">
+    <section class="vm-hero" id="accueil" aria-labelledby="site-title">
         <div class="vm-hero-glow" aria-hidden="true"></div>
         <div class="vm-wrap vm-hero-grid">
             <div class="vm-reveal is-in">
@@ -53,46 +91,51 @@
         </div>
     </section>
 
-    <section class="vm-section" id="produit" aria-labelledby="site-produit">
+    <section class="vm-section vm-produit" id="produit" aria-labelledby="site-produit">
         <div class="vm-wrap">
-            <div class="vm-reveal">
+            <div class="vm-section-head vm-reveal">
                 <p class="vm-kicker" id="site-produit">{{ __('Produit') }}</p>
                 <h2>{{ __('Quatre temps, une seule fiche.') }}</h2>
+                <p class="vm-section-lead">{{ __('De la lecture des sources à l’exécution, chaque étape reste sur le même avis.') }}</p>
             </div>
-            <div class="vm-steps">
-                <article class="vm-step vm-reveal" style="--d:40ms">
-                    <b>01</b>
-                    <h3>{{ __('nav.groups.veille') }}</h3>
-                    <p>{{ __('Les annonces publiques arrivent dans une seule liste.') }}</p>
-                </article>
-                <article class="vm-step vm-reveal" style="--d:100ms">
-                    <b>02</b>
-                    <h3>{{ __('nav.revue') }}</h3>
-                    <p>{{ __('L’édition du ministère est relue avant la revue de 5 h.') }}</p>
-                </article>
-                <article class="vm-step vm-reveal" style="--d:160ms">
-                    <b>03</b>
-                    <h3>{{ __('nav.groups.reponse') }}</h3>
-                    <p>{{ __('La décision, le coffre et le dossier restent attachés à l’avis.') }}</p>
-                </article>
-                <article class="vm-step vm-reveal" style="--d:220ms">
-                    <b>04</b>
-                    <h3>{{ __('nav.groups.suivi') }}</h3>
-                    <p>{{ __('Le résultat et l’exécution restent visibles après la remise.') }}</p>
-                </article>
+            <div class="vm-steps" role="list">
+                @foreach ($steps as $i => $step)
+                    <article class="vm-step vm-reveal" style="--d:{{ 40 + $i * 70 }}ms" role="listitem">
+                        <div class="vm-step-top">
+                            <span class="vm-step-icon" aria-hidden="true">
+                                @if ($step['icon'] === 'eye')
+                                    <svg viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+                                @elseif ($step['icon'] === 'book')
+                                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="1.6"/></svg>
+                                @elseif ($step['icon'] === 'folder')
+                                    <svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-10Z" stroke="currentColor" stroke-width="1.6"/></svg>
+                                @else
+                                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                                @endif
+                            </span>
+                            <b>{{ $step['num'] }}</b>
+                        </div>
+                        <h3>{{ $step['title'] }}</h3>
+                        <p>{{ $step['text'] }}</p>
+                    </article>
+                @endforeach
             </div>
         </div>
     </section>
 
     <section class="vm-section vm-sources" id="sources" aria-labelledby="site-sources">
         <div class="vm-wrap">
-            <div class="vm-reveal">
+            <div class="vm-section-head vm-reveal">
                 <p class="vm-kicker" id="site-sources">{{ __('Sources') }}</p>
                 <h2>{{ __('Lues à heures fixes, heure de Ouagadougou.') }}</h2>
+                <p class="vm-section-lead">{{ __('Les annonces nationales et internationales sont réunies, puis dédoublonnées.') }}</p>
             </div>
-            <ul class="vm-chips">
-                @foreach (['SECOP', 'DGCMEF', 'ARCOP', 'FASO Marchés', 'UNGM', __('Banque mondiale'), 'BAD', __('Union européenne')] as $i => $source)
-                    <li class="vm-reveal" style="--d:{{ $i * 40 }}ms">{{ $source }}</li>
+            <ul class="vm-source-grid">
+                @foreach ($sources as $i => $source)
+                    <li class="vm-source-card vm-reveal" style="--d:{{ $i * 45 }}ms">
+                        <span class="vm-source-kind">{{ $source['kind'] }}</span>
+                        <strong>{{ $source['name'] }}</strong>
+                    </li>
                 @endforeach
             </ul>
             <p class="vm-note vm-reveal">{{ __('L’édition du ministère fait foi. La même annonce vue ailleurs reste une seule fiche.') }}</p>
@@ -101,7 +144,7 @@
 
     <section class="vm-section" id="contact" aria-labelledby="site-contact">
         <div class="vm-wrap">
-            <div class="vm-reveal">
+            <div class="vm-section-head vm-reveal">
                 <p class="vm-kicker" id="site-contact">{{ __('Contact') }}</p>
                 <h2>{{ __('Écrire à l’équipe.') }}</h2>
                 <p class="vm-section-lead">{{ __('Le compte est ouvert par l’équipe. Pour une question ou une demande d’accès, laissez un message.') }}</p>

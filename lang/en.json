@@ -506,5 +506,9 @@
     "Le message n’a pas pu être envoyé.": "The message could not be sent.",
     "Le message n’a pas pu être envoyé. Réessayez dans un moment.": "The message could not be sent. Try again in a moment.",
     "Message envoyé. Nous vous répondrons à cette adresse.": "Message sent. We will reply to this address.",
-    "Contact VigiMarchés": "VigiMarchés contact"
+    "Contact VigiMarchés": "VigiMarchés contact",
+    "De la lecture des sources à l’exécution, chaque étape reste sur le même avis.": "From reading the sources to performance, every stage stays on the same notice.",
+    "Les annonces nationales et internationales sont réunies, puis dédoublonnées.": "National and international announcements are gathered, then deduplicated.",
+    "National": "National",
+    "International": "International"
 }

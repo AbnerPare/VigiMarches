@@ -21,6 +21,15 @@ function initMenu(root) {
     });
 }
 
+function closeMenu(root) {
+    root.classList.remove('is-open');
+    const button = root.querySelector('.vm-menu');
+    if (button) {
+        button.setAttribute('aria-expanded', 'false');
+        button.textContent = button.dataset.openLabel || 'Menu';
+    }
+}
+
 function initLocale() {
     const locale = document.getElementById('locale');
     if (!locale || !locale.form) {
@@ -39,9 +48,11 @@ function initNav(root) {
         return;
     }
 
-    const links = nav.querySelectorAll('[data-section]');
-    const sections = ['produit', 'sources', 'contact'];
+    const links = [...nav.querySelectorAll('[data-section]')];
+    const order = ['accueil', 'produit', 'sources', 'contact'];
     const bar = root.querySelector('.vm-bar');
+    let locked = null;
+    let lockTimer = 0;
 
     const setCurrent = (id) => {
         links.forEach((link) => {
@@ -53,40 +64,65 @@ function initNav(root) {
         });
     };
 
+    const lock = (id) => {
+        locked = id;
+        setCurrent(id);
+        window.clearTimeout(lockTimer);
+        lockTimer = window.setTimeout(() => {
+            locked = null;
+            sync();
+        }, prefersReducedMotion() ? 0 : 1000);
+    };
+
     const sync = () => {
-        const offset = (bar?.offsetHeight || 0) + 12;
+        if (locked) {
+            setCurrent(locked);
+            return;
+        }
+
+        const offset = (bar?.offsetHeight || 0) + 24;
         let id = 'accueil';
-        sections.forEach((sectionId) => {
+
+        order.forEach((sectionId) => {
             const section = document.getElementById(sectionId);
-            if (section && section.getBoundingClientRect().top <= offset) {
+            if (!section) {
+                return;
+            }
+            if (section.getBoundingClientRect().top <= offset) {
                 id = sectionId;
             }
         });
+
         setCurrent(id);
     };
 
     links.forEach((link) => {
         link.addEventListener('click', () => {
-            setCurrent(link.getAttribute('data-section'));
-            root.classList.remove('is-open');
-            const button = root.querySelector('.vm-menu');
-            if (button) {
-                button.setAttribute('aria-expanded', 'false');
-                button.textContent = button.dataset.openLabel || 'Menu';
-            }
+            const id = link.getAttribute('data-section');
+            lock(id);
+            closeMenu(root);
         });
     });
 
-    window.addEventListener('hashchange', sync);
+    window.addEventListener('hashchange', () => {
+        const hash = window.location.hash.replace('#', '') || 'accueil';
+        if (order.includes(hash)) {
+            lock(hash);
+        } else {
+            sync();
+        }
+    });
     window.addEventListener('scroll', sync, { passive: true });
-    sync();
+
+    const initial = window.location.hash.replace('#', '');
+    if (order.includes(initial)) {
+        lock(initial);
+    } else {
+        sync();
+    }
 }
 
 function initSmoothAnchors(root) {
-    if (prefersReducedMotion()) {
-        return;
-    }
-
     root.querySelectorAll('a[href*="#"]').forEach((anchor) => {
         anchor.addEventListener('click', (event) => {
             const href = anchor.getAttribute('href') || '';
@@ -96,7 +132,7 @@ function initSmoothAnchors(root) {
             }
 
             const hash = href.slice(hashIndex + 1);
-            if (!hash || hash === 'accueil') {
+            if (!hash) {
                 return;
             }
 
@@ -115,9 +151,19 @@ function initSmoothAnchors(root) {
             }
 
             event.preventDefault();
-            const top = target.getBoundingClientRect().top + window.scrollY - ((root.querySelector('.vm-bar')?.offsetHeight || 0) + 8);
-            window.scrollTo({ top, behavior: 'smooth' });
+            const top =
+                target.getBoundingClientRect().top +
+                window.scrollY -
+                ((root.querySelector('.vm-bar')?.offsetHeight || 0) + 8);
+
+            if (prefersReducedMotion()) {
+                window.scrollTo(0, top);
+            } else {
+                window.scrollTo({ top, behavior: 'smooth' });
+            }
+
             history.replaceState(null, '', `#${hash}`);
+            closeMenu(root);
         });
     });
 }
