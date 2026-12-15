@@ -28,7 +28,7 @@ php artisan key:generate --show
 4. Le premier déploiement lance `php artisan migrate --force`, qui active `pgvector` si l’extension est disponible.
 5. Créez l’administrateur sans le shell : dans **Environment**, ajoutez `ADMIN_EMAIL` et `ADMIN_PASSWORD`, puis enregistrez. Au démarrage, le compte est créé s’il n’existe pas. Ne lancez pas `db:seed`.
 
-`APP_URL` reprend l’adresse `onrender.com`. Après un domaine personnalisé, remplacez `APP_URL` par `https://ce-domaine`. Le courrier part dans les journaux (`MAIL_MAILER=log`) tant que le SMTP n’est pas renseigné dans l’onglet Environment. Ajoutez au même endroit les clés déjà décrites plus bas (`OPENAI_*`, `AWS_*`, `SMS_*`) : ne les mettez pas dans `render.yaml`.
+`APP_URL` reprend l’adresse `onrender.com`. Après un domaine personnalisé, remplacez `APP_URL` par `https://ce-domaine`. Le courrier part dans les journaux (`MAIL_MAILER=log`) tant que le SMTP n’est pas renseigné dans l’onglet Environment. Pour le formulaire de contact de la page d’accueil, ajoutez `CONTACT_EMAIL` (destinataire) ; sans SMTP, le message reste dans les journaux. Ajoutez au même endroit les clés déjà décrites plus bas (`OPENAI_*`, `AWS_*`, `SMS_*`) : ne les mettez pas dans `render.yaml`.
 
 Postgres et Redis n’acceptent que le réseau privé de Render. Pour un `psql` depuis votre machine, ouvrez temporairement la liste d’adresses dans le tableau de bord.
 

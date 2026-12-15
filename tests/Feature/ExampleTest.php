@@ -19,6 +19,7 @@ class ExampleTest extends TestCase
         $response->assertSee(route('login'), false);
         $response->assertSee('id="locale"', false);
         $response->assertSee('Français', false);
+        $response->assertSee('Envoyer le message');
         $response->assertDontSee('Créer un accès');
     }
 }

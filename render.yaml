@@ -87,6 +87,8 @@ services:
         value: local
       - key: MAIL_MAILER
         value: log
+      - key: CONTACT_EMAIL
+        sync: false
       - key: HORIZON_MAX_PROCESSES
         value: "3"
       - key: OCR_LANGUAGE

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CompanyLogoController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\OpportunityController;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/langue/{locale}', LocaleController::class)->middleware('throttle:20,1')->name('locale.switch');
 
 Route::get('/', PublicHomeController::class)->name('home');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::view('/mentions-legales', 'public.legal')->name('public.legal');
 Route::view('/confidentialite', 'public.privacy')->name('public.privacy');
 Route::view('/conditions', 'public.terms')->name('public.terms');

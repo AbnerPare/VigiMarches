@@ -141,6 +141,36 @@
                 window.addEventListener('scroll', sync, { passive: true });
                 sync();
             })();
+
+            (function () {
+                var nodes = document.querySelectorAll('.site-public .vm-reveal');
+                if (!nodes.length) {
+                    return;
+                }
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    nodes.forEach(function (node) {
+                        node.classList.add('is-in');
+                    });
+                    return;
+                }
+                if (!('IntersectionObserver' in window)) {
+                    nodes.forEach(function (node) {
+                        node.classList.add('is-in');
+                    });
+                    return;
+                }
+                var observer = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-in');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
+                nodes.forEach(function (node) {
+                    observer.observe(node);
+                });
+            })();
         </script>
     </body>
 </html>
